@@ -35,8 +35,26 @@
             { "FarmhouseRenovations", new Dictionary<string, string> { { "EN", "Renovations" }, { "ES", "Renovaciones" } } },
             { "SpouseRooms", new Dictionary<string, string> { { "EN", "Spouse.2FRoommate_Rooms" }, { "ES", "Habitaciones_para_c.C3.B3nyuges.2Fcompa.C3.B1eros" } } },
 
-            // MARK: - Bundles
-            { "Bundles", new Dictionary<string, string> { { "EN", "Bundles" }, { "ES", "Lotes" } } },
+            // MARK: - Animals
+            { "Pets", new Dictionary<string, string> { { "EN", "Pets" }, { "ES", "Mascotas" } } },
+            { "Horse", new Dictionary<string, string> { { "EN", "Horse" }, { "ES", "Caballo" } } },
+            { "CoopAnimals", new Dictionary<string, string> { { "EN", "Coop_Animals" }, { "ES", "Animales_de_corral" } } },
+            { "BarnAnimals", new Dictionary<string, string> { { "EN", "Barn_Animals" }, { "ES", "Animales_de_establo" } } },
+            { "OtherAnimals", new Dictionary<string, string> { { "EN", "Other_Animals" }, { "ES", "Otros_animales" } } },
+            { "AnimalCare", new Dictionary<string, string> { { "EN", "Animal_Care" }, { "ES", "Cuidado_animal" } } },
+            { "SellingAnimals", new Dictionary<string, string> { { "EN", "Selling_Animals" }, { "ES", "Vendiendo_animales" } } },
+            { "SlimeHutch", new Dictionary<string, string> { { "EN", "Slime_Hutch" }, { "ES", "Criadero_de_babas" } } },
+            { "Bugs", new Dictionary<string, string> { { "EN", "Bugs" }, { "ES", "Errores" } } },
+            { "References", new Dictionary<string, string> { { "EN", "References" }, { "ES", "Referencias" } } },
+            { "History", new Dictionary<string, string> { { "EN", "History" }, { "ES", "Historial" } } },
+            // Texto (no id) con el que aparece cada mascota en los encabezados de las tablas de regalos
+            { "CatName", new Dictionary<string, string> { { "EN", "Cat" }, { "ES", "Gato" } } },
+            { "DogName", new Dictionary<string, string> { { "EN", "Dog" }, { "ES", "Perro" } } },
+            { "TurtleName", new Dictionary<string, string> { { "EN", "Turtle" }, { "ES", "Tortuga" } } },
+            { "CatGifts", new Dictionary<string, string> { { "EN", "Cat Gifts" }, { "ES", "Regalos_de_gatos" } } },
+            { "PetGifts", new Dictionary<string, string> { { "EN", "Pet Gifts" }, { "ES", "Regalos de mascotas" } } },
+            { "DogGifts", new Dictionary<string, string> { { "EN", "Dog Gifts" }, { "ES", "Regalos_de_perros" } } },
+            { "TurtleGifts", new Dictionary<string, string> { { "EN", "Turtle Gifts" }, { "ES", "Regalos_de_tortuga" } } },
         };
 
         /// <summary>

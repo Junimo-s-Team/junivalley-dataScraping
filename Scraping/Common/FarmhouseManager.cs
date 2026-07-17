@@ -1,4 +1,4 @@
-﻿using HtmlAgilityPack;
+﻿﻿using HtmlAgilityPack;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using PuppeteerSharp;
@@ -32,7 +32,7 @@ namespace Scraping.Managers
                 SpouseRooms = ScrapeGallery(doc, keys["SpouseRooms"])
             };
 
-            SaveDataToJson(farmhouse, "Farmhouse", languageCode);
+            SaveDataToJson(farmhouse, "Farmhouse", languageCode, "general");
         }
 
         private string ScrapeDescription(HtmlDocument doc)
@@ -137,26 +137,6 @@ namespace Scraping.Managers
                 });
             }
             return materials;
-        }
-
-        private void SaveDataToJson<T>(T data, string fileName, string languageCode)
-        {
-            string fullFileName = $"{fileName}.json";
-            string path = @$"{Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)}/Stardew Valley/Scrapping/{languageCode}/general";
-            string fullPath = Path.Combine(path, fullFileName);
-
-            var serializerSettings = new JsonSerializerSettings
-            {
-                ContractResolver = new CamelCasePropertyNamesContractResolver(),
-                Formatting = Formatting.Indented
-            };
-            string json = JsonConvert.SerializeObject(data, serializerSettings);
-
-            if (!Directory.Exists(path))
-            {
-                Directory.CreateDirectory(path);
-            }
-            File.WriteAllText(fullPath, json);
         }
     }
 }
