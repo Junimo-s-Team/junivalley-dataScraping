@@ -36,142 +36,79 @@ namespace Scraping.Managers
 
         private List<StoryQuestModel> ScrapeStoryQuests(HtmlDocument doc, string languageCode)
         {
-            var quests = new List<StoryQuestModel>();
-            string headerId = languageCode.ToUpper() == "ES" ? "Lista_de_misiones_de_historia" : "List_of_Story_Quests";
-            var table = doc.DocumentNode.SelectSingleNode($"//span[@id='{headerId}']/ancestor::h2/following-sibling::table[contains(@class, 'wikitable')][1]");
-
-            if (table == null) return quests;
-
-            var rows = table.SelectNodes(".//tbody/tr");
-            if (rows == null) return quests;
-
-            foreach (var row in rows.Skip(1)) // Saltar la fila de encabezado
-            {
-                var cells = row.SelectNodes("td");
-                if (cells == null || cells.Count < 5) continue;
-
-                // Manejar rowspan para "El misterioso Qi"
-                if (cells.Count == 4) // Fila con rowspan
+            // Columnas: nombre, texto, quién la da, requisitos, recompensa. Algunas misiones
+            // ocupan varias filas (rowspan): GetTableRows repite el nombre en cada una.
+            var keys = WikiKeys.GetKeys(languageCode);
+            return GetTableRows(FindSectionTable(doc, keys["StoryQuests"]))
+                .Where(cells => cells.Count >= 5)
+                .Select(cells => new StoryQuestModel
                 {
-                    var previousQuest = quests.LastOrDefault();
-                    if (previousQuest != null && previousQuest.Name == "El misterioso Qi")
-                    {
-                        // Esta fila comparte el nombre de la misión anterior
-                        quests.Add(new StoryQuestModel
-                        {
-                            Name = previousQuest.Name,
-                            QuestText = WebUtility.HtmlDecode(cells[0].InnerText).Trim(),
-                            GivenBy = WebUtility.HtmlDecode(cells[1].InnerText).Trim(),
-                            Requirements = WebUtility.HtmlDecode(cells[2].InnerText).Trim(),
-                            Reward = WebUtility.HtmlDecode(cells[3].InnerText).Trim(),
-                        });
-                    }
-                }
-                else
-                {
-                    quests.Add(new StoryQuestModel
-                    {
-                        Name = WebUtility.HtmlDecode(cells[0].InnerText).Trim(),
-                        QuestText = WebUtility.HtmlDecode(cells[1].InnerText).Trim(),
-                        GivenBy = WebUtility.HtmlDecode(cells[2].InnerText).Trim(),
-                        Requirements = WebUtility.HtmlDecode(cells[3].InnerText).Trim(),
-                        Reward = WebUtility.HtmlDecode(cells[4].InnerText).Trim(),
-                    });
-                }
-            }
-            return quests;
+                    Name = GetVisibleText(cells[0]),
+                    QuestText = GetVisibleText(cells[1]),
+                    GivenBy = GetVisibleText(cells[2]),
+                    Requirements = GetVisibleText(cells[3]),
+                    Reward = GetVisibleText(cells[4]),
+                })
+                .ToList();
         }
 
         private List<SpecialOrderModel> ScrapeSpecialOrders(HtmlDocument doc, string languageCode)
         {
-            string headerId = languageCode.ToUpper() == "ES" ? "Lista_de_pedidos_especiales" : "List_of_Special_Orders";
-            return ScrapeSpecialOrdersTable(doc, headerId);
+            // Columnas: nombre, texto, quién lo da, prerrequisitos, tiempo, requisitos, recompensa, repetible.
+            var keys = WikiKeys.GetKeys(languageCode);
+            return GetTableRows(FindSectionTable(doc, keys["SpecialOrders"]))
+                .Where(cells => cells.Count >= 8)
+                .Select(cells => new SpecialOrderModel
+                {
+                    Name = GetVisibleText(cells[0]),
+                    QuestText = GetVisibleText(cells[1]),
+                    GivenBy = GetVisibleText(cells[2]),
+                    Prerequisites = GetVisibleText(cells[3]),
+                    TimeLimit = GetVisibleText(cells[4]),
+                    Requirements = GetVisibleText(cells[5]),
+                    Reward = GetVisibleText(cells[6]),
+                    IsRepeatable = GetVisibleText(cells[7]),
+                })
+                .ToList();
         }
 
         private List<SpecialOrderModel> ScrapeQiSpecialOrders(HtmlDocument doc, string languageCode)
         {
-            string headerId = languageCode.ToUpper() == "ES" ? "Lista_de_pedidos_especiales_del_Sr._Qi" : "List_of_Mr._Qi.27s_Special_Orders";
-            return ScrapeSpecialOrdersTable(doc, headerId, isQiQuest: true);
-        }
-
-        private List<SpecialOrderModel> ScrapeSpecialOrdersTable(HtmlDocument doc, string headerId, bool isQiQuest = false)
-        {
-            var orders = new List<SpecialOrderModel>();
-            var table = doc.DocumentNode.SelectSingleNode($"//span[@id='{headerId}']/ancestor::h2/following-sibling::table[contains(@class, 'wikitable')][1]");
-
-            if (table == null) return orders;
-
-            var rows = table.SelectNodes(".//tbody/tr");
-            if (rows == null) return orders;
-
-            foreach (var row in rows.Skip(1)) // Saltar la fila de encabezado
-            {
-                var cells = row.SelectNodes("td");
-                if (cells == null) continue;
-
-                // La tabla de Qi tiene menos columnas
-                if (isQiQuest && cells.Count >= 5)
+            // La tabla del Sr. Qi tiene menos columnas: nombre, texto, tiempo, requisitos, recompensa.
+            var keys = WikiKeys.GetKeys(languageCode);
+            return GetTableRows(FindSectionTable(doc, keys["QiSpecialOrders"]))
+                .Where(cells => cells.Count >= 5)
+                .Select(cells => new SpecialOrderModel
                 {
-                    orders.Add(new SpecialOrderModel
-                    {
-                        Name = WebUtility.HtmlDecode(cells[0].InnerText).Trim(),
-                        QuestText = WebUtility.HtmlDecode(cells[1].InnerText).Trim(),
-                        TimeLimit = WebUtility.HtmlDecode(cells[2].InnerText).Trim(),
-                        Requirements = WebUtility.HtmlDecode(cells[3].InnerText).Trim(),
-                        Reward = WebUtility.HtmlDecode(cells[4].InnerText).Trim(),
-                    });
-                }
-                else if (!isQiQuest && cells.Count >= 8)
-                {
-                    orders.Add(new SpecialOrderModel
-                    {
-                        Name = WebUtility.HtmlDecode(cells[0].InnerText).Trim(),
-                        QuestText = WebUtility.HtmlDecode(cells[1].InnerText).Trim(),
-                        GivenBy = WebUtility.HtmlDecode(cells[2].InnerText).Trim(),
-                        Prerequisites = WebUtility.HtmlDecode(cells[3].InnerText).Trim(),
-                        TimeLimit = WebUtility.HtmlDecode(cells[4].InnerText).Trim(),
-                        Requirements = WebUtility.HtmlDecode(cells[5].InnerText).Trim(),
-                        Reward = WebUtility.HtmlDecode(cells[6].InnerText).Trim(),
-                        IsRepeatable = WebUtility.HtmlDecode(cells[7].InnerText).Trim(),
-                    });
-                }
-            }
-            return orders;
+                    Name = GetVisibleText(cells[0]),
+                    QuestText = GetVisibleText(cells[1]),
+                    TimeLimit = GetVisibleText(cells[2]),
+                    Requirements = GetVisibleText(cells[3]),
+                    Reward = GetVisibleText(cells[4]),
+                })
+                .ToList();
         }
 
         private List<QuestItemModel> ScrapeQuestItems(HtmlDocument doc, string languageCode)
         {
-            var items = new List<QuestItemModel>();
+            // Columnas: imagen, nombre, descripción, misión relacionada.
             var keys = WikiKeys.GetKeys(languageCode);
-            string headerId = keys["QuestItems"];
-            var table = doc.DocumentNode.SelectSingleNode($"//span[@id='{headerId}']/ancestor::h2/following-sibling::table[contains(@class, 'wikitable')][1]");
-
-            if (table == null) return items;
-
-            var rows = table.SelectNodes(".//tbody/tr");
-            if (rows == null) return items;
-
-            foreach (var row in rows.Skip(1)) // Saltar la fila de encabezado
-            {
-                var cells = row.SelectNodes("td");
-                if (cells == null || cells.Count < 4) continue;
-
-                items.Add(new QuestItemModel
+            return GetTableRows(FindSectionTable(doc, keys["QuestItems"]))
+                .Where(cells => cells.Count >= 4)
+                .Select(cells => new QuestItemModel
                 {
-                    Image = ToAbsoluteUrl(cells[0].SelectSingleNode(".//img")?.GetAttributeValue("src", string.Empty)),
-                    Name = WebUtility.HtmlDecode(cells[1].InnerText).Trim(),
-                    Description = WebUtility.HtmlDecode(cells[2].InnerText).Trim(),
-                    RelatedQuest = WebUtility.HtmlDecode(cells[3].InnerText).Trim()
-                });
-            }
-
-            return items;
+                    Image = GetImageUrl(cells[0]),
+                    Name = GetVisibleText(cells[1]),
+                    Description = GetVisibleText(cells[2]),
+                    RelatedQuest = GetVisibleText(cells[3])
+                })
+                .ToList();
         }
 
         private void SaveDataToJson<T>(List<T> data, string fileName, string languageCode)
         {
             string fullFileName = $"{fileName}.json";
-            string path = @$"{Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)}/Stardew Valley/Scrapping/{languageCode}/quests";
+            string path = OutputPaths.GetFolder(languageCode, OutputPaths.Quests);
             string fullPath = Path.Combine(path, fullFileName);
 
             var serializerSettings = new JsonSerializerSettings
