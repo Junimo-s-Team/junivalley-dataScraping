@@ -208,6 +208,7 @@ async Task CloseBrowserAsync(IBrowser? browser)
         // El proceso ya no existe.
     }
 }
+
 async Task ProcessAnimals()
 {
     Console.WriteLine("--- Iniciando Scraper de Animales ---");
@@ -221,8 +222,9 @@ async Task ProcessAnimals()
 
         foreach (var lang in GeneralConstants.LANGUAGES)
         {
-            string langCode = string.IsNullOrEmpty(lang) ? "EN" : lang.Replace(".", "").ToUpper();
+            string langCode = GetLanguageCode(lang);
             Console.WriteLine($"Extrayendo datos de animales para el idioma: {langCode}");
+            OutputPaths.ResetFolder(langCode, OutputPaths.Animals);
             await manager.ScrapeAndSaveAnimals(langCode);
             Console.WriteLine($"[ÉXITO] Datos de animales guardados para el idioma {langCode}");
         }
@@ -233,7 +235,7 @@ async Task ProcessAnimals()
     }
     finally
     {
-        if (browser != null) await browser.CloseAsync();
+        await CloseBrowserAsync(browser);
         Console.WriteLine("--- Scraper de Animales Finalizado ---");
     }
 }

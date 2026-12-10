@@ -1,6 +1,4 @@
-﻿﻿using HtmlAgilityPack;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
+﻿using HtmlAgilityPack;
 using PuppeteerSharp;
 using Scraping.Common;
 using Scraping.Models;
@@ -33,7 +31,7 @@ namespace Scraping.Managers
                 SpouseRooms = ScrapeGallery(doc, keys["SpouseRooms"])
             };
 
-            SaveDataToJson(farmhouse, "Farmhouse", languageCode, "general");
+            SaveDataToJson(farmhouse, "Farmhouse", languageCode, OutputPaths.General);
         }
 
         // Párrafos de introducción: los que hay tras la ficha y antes del primer encabezado.
@@ -120,26 +118,6 @@ namespace Scraping.Managers
                 });
             }
             return materials;
-        }
-
-        private void SaveDataToJson<T>(T data, string fileName, string languageCode)
-        {
-            string fullFileName = $"{fileName}.json";
-            string path = OutputPaths.GetFolder(languageCode, OutputPaths.General);
-            string fullPath = Path.Combine(path, fullFileName);
-
-            var serializerSettings = new JsonSerializerSettings
-            {
-                ContractResolver = new CamelCasePropertyNamesContractResolver(),
-                Formatting = Formatting.Indented
-            };
-            string json = JsonConvert.SerializeObject(data, serializerSettings);
-
-            if (!Directory.Exists(path))
-            {
-                Directory.CreateDirectory(path);
-            }
-            File.WriteAllText(fullPath, json);
         }
     }
 }

@@ -83,7 +83,7 @@ namespace Scraping.Managers
                 AdditionalSections = root.Children.Select(c => ToSection(c)!).ToList()
             };
 
-            SaveDataToJson(animalPage, "Animals", languageCode, "animals");
+            SaveDataToJson(animalPage, "Animals", languageCode, OutputPaths.Animals);
         }
 
         // MARK: - Page parsing
@@ -131,19 +131,24 @@ namespace Scraping.Managers
 
                 FlushInline();
 
-                var heading = HeadingRegex.Match(node.Name);
+                // Formato actual de la wiki: el encabezado va dentro de <div class="mw-heading mw-heading2"><h2 id="...">
+                var headingNode = node.Name == "div" && node.HasClass("mw-heading")
+                    ? node.SelectSingleNode("./h2|./h3|./h4|./h5|./h6") ?? node
+                    : node;
+
+                var heading = HeadingRegex.Match(headingNode.Name);
                 if (heading.Success)
                 {
                     int level = int.Parse(heading.Groups[1].Value);
-                    var headline = node.SelectSingleNode(".//span[contains(@class,'mw-headline')]");
+                    var headline = headingNode.SelectSingleNode(".//span[contains(@class,'mw-headline')]");
                     string id = headline?.GetAttributeValue("id", "") ?? "";
-                    if (string.IsNullOrEmpty(id)) id = node.GetAttributeValue("id", "");
+                    if (string.IsNullOrEmpty(id)) id = headingNode.GetAttributeValue("id", "");
 
                     if (level == 2) skipping = skipIds.Contains(id);
                     if (skipping) continue;
 
                     while (stack.Peek().Level >= level) stack.Pop();
-                    var section = new SectionNode { Id = id, Title = GetText(headline ?? node), Level = level };
+                    var section = new SectionNode { Id = id, Title = GetText(headline ?? headingNode), Level = level };
                     stack.Peek().Children.Add(section);
                     stack.Push(section);
                     continue;
@@ -166,6 +171,10 @@ namespace Scraping.Managers
                         break;
                     case "table":
                         current.Tables.Add(node);
+                        break;
+                    case "figure":
+                        // Imagen con pie de foto en el formato actual de la wiki (antes div.thumb)
+                        AddImagesFromDiv(current, node);
                         break;
                     case "div":
                         // El índice de contenidos no aporta datos; el resto de divs solo interesan si llevan imágenes.
@@ -213,7 +222,7 @@ namespace Scraping.Managers
             if (items.Count > 0) section.Blocks.Add(new Block { Kind = BlockKind.List, Items = items });
 
             // Algunos elementos de lista (p. ej. en "Bugs") llevan capturas con pie de foto anidadas
-            var thumbs = list.SelectNodes(".//div[contains(concat(' ', normalize-space(@class), ' '), ' thumb ')]");
+            var thumbs = list.SelectNodes(".//figure|.//div[contains(concat(' ', normalize-space(@class), ' '), ' thumb ')]");
             if (thumbs == null) return;
             foreach (var thumb in thumbs) AddImagesFromDiv(section, thumb);
         }
@@ -263,7 +272,7 @@ namespace Scraping.Managers
             var images = div.SelectNodes(".//img");
             if (images == null) return;
 
-            string caption = GetText(div.SelectSingleNode(".//div[contains(@class,'thumbcaption')]"));
+            string caption = GetText(div.SelectSingleNode(".//figcaption|.//div[contains(@class,'thumbcaption')]"));
             foreach (var img in images) AddImage(section, img, caption);
         }
 
@@ -512,7 +521,7 @@ namespace Scraping.Managers
                 animals.Add(new FarmAnimalModel
                 {
                     Name = GetText(row[1]),
-                    Variant = Regex.Replace(WebUtility.HtmlDecode(img?.GetAttributeValue("alt", "") ?? ""), @"\.\w{3,4}$", "").Trim(),
+                    Variant = GetVariant(img),
                     Image = ToFullSizeImageUrl(img?.GetAttributeValue("src", "")),
                     Cost = cost,
                     CostValue = ParsePrice(cost),
@@ -632,6 +641,23 @@ namespace Scraping.Managers
             Flush();
 
             return products;
+        }
+
+        /// <summary>
+        /// Variante según la imagen ("White Chicken", "Brown Cow"). La wiki ya no siempre pone alt,
+        /// así que si falta se usa el nombre del archivo (White_Chicken.png).
+        /// </summary>
+        private static string GetVariant(HtmlNode? img)
+        {
+            if (img == null) return string.Empty;
+
+            string name = WebUtility.HtmlDecode(img.GetAttributeValue("alt", ""));
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                string src = Regex.Replace(img.GetAttributeValue("src", ""), @"/thumb/(\w/\w\w/[^/]+)/[^/]+$", "/$1");
+                name = WebUtility.UrlDecode(Path.GetFileName(src)).Replace('_', ' ');
+            }
+            return Regex.Replace(name, @"\.\w{3,4}$", "").Trim();
         }
 
         // MARK: - Other animals

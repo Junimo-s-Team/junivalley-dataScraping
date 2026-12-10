@@ -53,7 +53,7 @@ namespace Scraping.Managers
         protected void SaveDataToJson<T>(T data, string fileName, string languageCode, string subfolder)
         {
             string fullFileName = $"{fileName}.json";
-            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Stardew Valley", "Scrapping", languageCode, subfolder);
+            string path = OutputPaths.GetFolder(languageCode, subfolder);
             string fullPath = Path.Combine(path, fullFileName);
 
             var serializerSettings = new JsonSerializerSettings
