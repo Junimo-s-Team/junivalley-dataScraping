@@ -1,4 +1,4 @@
-﻿﻿using PuppeteerSharp;
+﻿﻿﻿﻿using PuppeteerSharp;
 using Scraping.Common;
 using Scraping.Managers;
 using Scraping.Models;
@@ -10,8 +10,9 @@ while (true)
     Console.WriteLine("¿Qué te gustaría extraer?");
     Console.WriteLine("  1. Datos de Aldeanos (Villagers)");
     Console.WriteLine("  2. Datos de Misiones (Quests)");
-    Console.WriteLine("  3. Extraer todo");
-    Console.WriteLine("  4. Salir");
+    Console.WriteLine("  3. Datos de la Casa de Campo (Farmhouse)");
+    Console.WriteLine("  4. Extraer todo");
+    Console.WriteLine("  5. Salir");
     Console.Write("Elige una opción y pulsa Intro: ");
 
     string? choice = Console.ReadLine();
@@ -25,14 +26,18 @@ while (true)
             await ProcessQuests();
             break;
         case "3":
-            await ProcessQuests();
-            await ProcessVillagers();
+            await ProcessFarmhouse();
             break;
         case "4":
+            await ProcessQuests();
+            await ProcessVillagers();
+            await ProcessFarmhouse();
+            break;
+        case "5":
             Console.WriteLine("Saliendo del programa...");
             return;
         default:
-            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 4.");
+            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 5.");
             break;
     }
 }
@@ -125,5 +130,35 @@ async Task ProcessQuests()
     {
         if (browser != null) await browser.CloseAsync();
         Console.WriteLine("--- Scraper de Misiones Finalizado ---");
+    }
+}
+
+async Task ProcessFarmhouse()
+{
+    Console.WriteLine("--- Iniciando Scraper de la Casa de Campo ---");
+    IBrowser? browser = null;
+    try
+    {
+        using var browserFetcher = new BrowserFetcher();
+        await browserFetcher.DownloadAsync();
+        browser = await Puppeteer.LaunchAsync(new LaunchOptions { Headless = true });
+        var manager = new FarmhouseManager(browser);
+
+        foreach (var lang in GeneralConstants.LANGUAGES)
+        {
+            string langCode = string.IsNullOrEmpty(lang) ? "EN" : lang.Replace(".", "").ToUpper();
+            Console.WriteLine($"Extrayendo datos de la casa de campo para el idioma: {langCode}");
+            await manager.ScrapeAndSaveFarmhouse(langCode);
+            Console.WriteLine($"[ÉXITO] Datos de la casa de campo guardados para el idioma {langCode}");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[ERROR FATAL] El scraper de la casa de campo falló: {ex.Message}");
+    }
+    finally
+    {
+        if (browser != null) await browser.CloseAsync();
+        Console.WriteLine("--- Scraper de la Casa de Campo Finalizado ---");
     }
 }

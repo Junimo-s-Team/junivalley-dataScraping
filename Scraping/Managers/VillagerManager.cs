@@ -312,13 +312,12 @@ namespace Scraping.Managers
         {
              List<ItemsClass> giftList = new List<ItemsClass>();
 
-            // 1. El selector ahora busca el ID del encabezado, que es más fiable.
-            // El texto del tipo de regalo (Love, Like, etc.) es el ID del span.
-            var giftHeaderNode = htmlDocument.DocumentNode.SelectSingleNode($"//span[@id='{translatedGiftType}']");
-            if (giftHeaderNode == null) return giftList;
+            // 1. Buscamos el encabezado de la sección por su ID (Love, Like, etc.).
+            var giftHeadingNode = FindSectionHeading(htmlDocument, translatedGiftType);
+            if (giftHeadingNode == null) return giftList;
 
-            // 2. La tabla de regalos es la que sigue al encabezado h3 que contiene el span.
-            var giftTableNode = giftHeaderNode.SelectSingleNode("ancestor::h3/following-sibling::table[contains(@class, 'wikitable')]");
+            // 2. La tabla de regalos es la primera 'wikitable' que sigue al encabezado.
+            var giftTableNode = giftHeadingNode.SelectSingleNode("following-sibling::table[contains(@class, 'wikitable')]");
             if (giftTableNode == null) return giftList;
 
             // 3. Iteramos sobre cada fila de la tabla, saltando la cabecera (th).
@@ -331,12 +330,19 @@ namespace Scraping.Managers
                 if (cells == null) continue;
 
                 // Maneja filas especiales como "All Universal Loves" que solo tienen una o dos celdas.
+                // El texto está en la última celda (la primera suele ser solo la imagen) y puede
+                // ser una lista: "All Universal Likes", "All Eggs"... Cada elemento es una entrada.
                 if (cells.Count < 4)
                 {
-                    var specialItemText = cells[0].InnerText.Trim();
-                    if (!string.IsNullOrEmpty(specialItemText))
+                    var textCell = cells[cells.Count - 1];
+                    var specialNodes = textCell.SelectNodes(".//li")?.ToList() ?? new List<HtmlNode> { textCell };
+                    foreach (var specialNode in specialNodes)
                     {
-                        giftList.Add(new ItemsClass { Name = specialItemText });
+                        var specialItemText = System.Text.RegularExpressions.Regex.Replace(WebUtility.HtmlDecode(specialNode.InnerText), @"\s+", " ").Trim();
+                        if (!string.IsNullOrEmpty(specialItemText))
+                        {
+                            giftList.Add(new ItemsClass { Name = specialItemText });
+                        }
                     }
                     continue;
                 }
@@ -369,38 +375,47 @@ namespace Scraping.Managers
 
             foreach (var span in ingredientSpans)
             {
-                var text = span.InnerText.Trim();
+                var text = WebUtility.HtmlDecode(span.InnerText).Trim();
                 if (!string.IsNullOrEmpty(text))
                 {
-                    // Maneja casos especiales como "Any Fruit"
-                    if (text.ToLower().Contains("any fruit"))
-                    {
-                        IngredientsModel ingredientsBasicModel = new IngredientsModel
-                        {
-                            Name = "Any Fruit",
-                            Quantity = "1"
-                        };
-                        continue;
-                    }
-
-                    // Extrae la cantidad del final del texto, si existe.
+                    // Extrae la cantidad del final del texto, si existe: "Melon (1)".
                     string quantity = "1"; // Por defecto es 1
+                    string nameFromText = text;
                     if (text.Contains('(') && text.EndsWith(')'))
                     {
                         int openParen = text.LastIndexOf('(');
-                        quantity = text.Substring(openParen + 1, text.Length - openParen - 2);
+                        quantity = text.Substring(openParen + 1, text.Length - openParen - 2).Trim();
+                        nameFromText = text.Substring(0, openParen).Trim();
                     }
+
+                    // El nombre suele ser el texto del enlace. Los ingredientes genéricos
+                    // ("Any Fruit", "Cualquier fruta"...) pueden no llevar enlace: en ese caso
+                    // usamos el propio texto, así funcionan en cualquier idioma.
+                    string? linkName = span.SelectSingleNode(".//a")?.InnerText.Trim();
 
                     IngredientsModel ingredientsModel = new IngredientsModel
                     {
                         Image = ToAbsoluteUrl(span.SelectSingleNode(".//img")?.GetAttributeValue("src", string.Empty)),
-                        Name = span.SelectSingleNode(".//a")?.InnerText.Trim() ?? string.Empty,
+                        Name = string.IsNullOrEmpty(linkName) ? nameFromText : linkName,
                         Quantity = quantity
                     };
                     ingredientList.Add(ingredientsModel);
                 }
             }
             return ingredientList;
+        }
+
+        // Devuelve el nodo cuyos hermanos siguientes son el contenido de la sección con ese ID.
+        // La wiki ha usado dos formatos de encabezado:
+        //   antiguo: <h3><span class="mw-headline" id="Love">Love</span></h3>
+        //   actual:  <div class="mw-heading mw-heading3"><h3 id="Love">Love</h3></div>
+        private static HtmlNode? FindSectionHeading(HtmlDocument htmlDocument, string sectionId)
+        {
+            var idNode = htmlDocument.DocumentNode.SelectSingleNode($"//*[self::span or self::h2 or self::h3 or self::h4][@id='{sectionId}']");
+            if (idNode == null) return null;
+
+            return idNode.SelectSingleNode("ancestor-or-self::div[contains(concat(' ', normalize-space(@class), ' '), ' mw-heading ')]")
+                ?? idNode.SelectSingleNode("ancestor-or-self::*[self::h2 or self::h3 or self::h4][1]");
         }
 
         //GET Movies
