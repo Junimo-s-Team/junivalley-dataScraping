@@ -1,8 +1,8 @@
-﻿﻿﻿﻿using PuppeteerSharp;
+﻿using PuppeteerSharp;
 using Scraping.Common;
 using Scraping.Managers;
 using Scraping.Models;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 
 while (true)
 {
@@ -44,7 +44,7 @@ while (true)
 
 async Task ProcessVillagers()
 {
-    List<VillagerModel> villagersFailure = new List<VillagerModel>();
+    var villagersFailure = new ConcurrentBag<string>();
     var jobs = new List<(VillagerModel villager, string languagePrefix)>();
 
     // 1. Preparamos todos los trabajos de scraping
@@ -56,15 +56,21 @@ async Task ProcessVillagers()
         }
     }
 
-    // 2. Descargamos el navegador una sola vez
+    // 2. Descargamos el navegador una sola vez y vaciamos las carpetas de salida,
+    //    para que solo queden los JSON de esta ejecución.
     using var browserFetcher = new BrowserFetcher();
     await browserFetcher.DownloadAsync();
+    foreach (var languagePrefix in GeneralConstants.LANGUAGES)
+    {
+        OutputPaths.ResetFolder(GetLanguageCode(languagePrefix), OutputPaths.Villagers);
+    }
 
     // 3. Procesamos los trabajos en paralelo con un límite de concurrencia
     await Parallel.ForEachAsync(jobs, new ParallelOptions { MaxDegreeOfParallelism = 4 }, async (job, token) =>
     {
         var (villager, languagePrefix) = job;
-        int maxRetries = 3;
+        string languageCode = GetLanguageCode(languagePrefix);
+        const int maxRetries = 3;
         for (int attempt = 1; attempt <= maxRetries; attempt++)
         {
             IBrowser? browser = null;
@@ -72,9 +78,6 @@ async Task ProcessVillagers()
             {
                 browser = await Puppeteer.LaunchAsync(new LaunchOptions { Headless = true });
                 var manager = new VillagerManager(browser);
-
-                string languageCode = languagePrefix.Replace(".", "").ToUpper();
-                if (string.IsNullOrEmpty(languageCode)) languageCode = "EN";
 
                 string villagerNameForUrl = VillagerLanguageNames.GetTranslatedName(villager.Name, languageCode);
                 string url = $"https://{languagePrefix.ToLower()}{GeneralConstants.BASE_URL}/{villagerNameForUrl}";
@@ -84,23 +87,27 @@ async Task ProcessVillagers()
                 Console.WriteLine($"[ÉXITO] Guardado: {villager.Name} en idioma {villagerData.Language}");
                 break; // Éxito, salimos del bucle de reintentos
             }
-            catch (TargetClosedException ex)
-            {
-                Console.WriteLine($"[ERROR] TargetClosedException con {villager.Name} ({languagePrefix}). Intento {attempt}/{maxRetries}. Reintentando... Error: {ex.Message}");
-                if (attempt == maxRetries) villagersFailure.Add(villager);
-            }
             catch (Exception ex)
             {
-                Console.WriteLine($"[ERROR] Algo ha ido mal con {villager.Name} ({languagePrefix}). Excepción: {ex.Message}");
-                villagersFailure.Add(villager);
-                break; // Si es otro tipo de error, no reintentamos para este aldeano/idioma.
+                // Los fallos suelen ser transitorios (el navegador se desconecta, timeouts...): reintentamos.
+                Console.WriteLine($"[ERROR] {villager.Name} ({languageCode}). Intento {attempt}/{maxRetries}. {ex.GetType().Name}: {ex.Message}");
+                if (attempt == maxRetries) villagersFailure.Add($"{villager.Name} ({languageCode})");
             }
             finally
             {
-                if (browser != null) await browser.CloseAsync();
+                await CloseBrowserAsync(browser);
             }
         }
     });
+
+    if (villagersFailure.IsEmpty)
+    {
+        Console.WriteLine("--- Aldeanos: todos guardados correctamente ---");
+    }
+    else
+    {
+        Console.WriteLine($"--- Aldeanos que han fallado tras 3 intentos: {string.Join(", ", villagersFailure.OrderBy(n => n))} ---");
+    }
 }
 
 async Task ProcessQuests()
@@ -116,8 +123,9 @@ async Task ProcessQuests()
 
         foreach (var lang in GeneralConstants.LANGUAGES)
         {
-            string langCode = string.IsNullOrEmpty(lang) ? "EN" : lang.Replace(".", "").ToUpper();
+            string langCode = GetLanguageCode(lang);
             Console.WriteLine($"Extrayendo misiones para el idioma: {langCode}");
+            OutputPaths.ResetFolder(langCode, OutputPaths.Quests);
             await manager.ScrapeAndSaveQuests(langCode);
             Console.WriteLine($"[ÉXITO] Misiones guardadas para el idioma {langCode}");
         }
@@ -128,7 +136,7 @@ async Task ProcessQuests()
     }
     finally
     {
-        if (browser != null) await browser.CloseAsync();
+        await CloseBrowserAsync(browser);
         Console.WriteLine("--- Scraper de Misiones Finalizado ---");
     }
 }
@@ -146,8 +154,9 @@ async Task ProcessFarmhouse()
 
         foreach (var lang in GeneralConstants.LANGUAGES)
         {
-            string langCode = string.IsNullOrEmpty(lang) ? "EN" : lang.Replace(".", "").ToUpper();
+            string langCode = GetLanguageCode(lang);
             Console.WriteLine($"Extrayendo datos de la casa de campo para el idioma: {langCode}");
+            OutputPaths.ResetFolder(langCode, OutputPaths.General);
             await manager.ScrapeAndSaveFarmhouse(langCode);
             Console.WriteLine($"[ÉXITO] Datos de la casa de campo guardados para el idioma {langCode}");
         }
@@ -158,7 +167,39 @@ async Task ProcessFarmhouse()
     }
     finally
     {
-        if (browser != null) await browser.CloseAsync();
+        await CloseBrowserAsync(browser);
         Console.WriteLine("--- Scraper de la Casa de Campo Finalizado ---");
+    }
+}
+
+// "" -> "EN", "ES." -> "ES"
+string GetLanguageCode(string languagePrefix)
+{
+    string code = languagePrefix.Replace(".", "").ToUpper();
+    return string.IsNullOrEmpty(code) ? "EN" : code;
+}
+
+// Cerrar un navegador que se ha desconectado puede no terminar nunca y dejar el programa
+// colgado: si no se cierra en 10 segundos, matamos su proceso.
+async Task CloseBrowserAsync(IBrowser? browser)
+{
+    if (browser == null) return;
+    try
+    {
+        var closeTask = browser.CloseAsync();
+        if (await Task.WhenAny(closeTask, Task.Delay(TimeSpan.FromSeconds(10))) == closeTask) return;
+    }
+    catch
+    {
+        // Si falla al cerrar, lo matamos igualmente.
+    }
+
+    try
+    {
+        browser.Process?.Kill(entireProcessTree: true);
+    }
+    catch
+    {
+        // El proceso ya no existe.
     }
 }
