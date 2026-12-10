@@ -1,9 +1,11 @@
-﻿﻿namespace Scraping.Common
+﻿namespace Scraping.Common
 {
     public static class WikiKeys
     {
         private static readonly Dictionary<string, Dictionary<string, string>> Translations = new Dictionary<string, Dictionary<string, string>>
         {
+            // MARK: - Villagers
+
             // Claves para el Infobox
             { "Birthday", new Dictionary<string, string> { { "EN", "Birthday" }, { "ES", "Cumpleaños" } } },
             { "Address", new Dictionary<string, string> { { "EN", "Address" }, { "ES", "Dirección" } } },
@@ -13,11 +15,14 @@
             { "BestGifts", new Dictionary<string, string> { { "EN", "Best Gifts" }, { "ES", "Mejores regalos" } } },
 
             // Claves para encabezados de sección (IDs o texto)
-            { "HeartEvents", new Dictionary<string, string> { { "EN", "Heart_Events" }, { "ES", "Eventos_de_corazón" } } },
+            { "HeartEvents", new Dictionary<string, string> { { "EN", "Heart_Events" }, { "ES", "Eventos_de_Corazón|Evento_de_Corazón|Evento_de_Corazones|Eventos_del_Corazón" } } },
             { "Gifts", new Dictionary<string, string> { { "EN", "Gifts" }, { "ES", "Regalos" } } },
-            { "Schedule", new Dictionary<string, string> { { "EN", "Schedule" }, { "ES", "Agenda" } } },
-            { "MoviesAndConcessions", new Dictionary<string, string> { { "EN", "Movies_.26_Concessions" }, { "ES", "Pel.C3.ADculas_y_Refrigerios" } } },
-            { "Interior", new Dictionary<string, string> { { "EN", "Interior" }, { "ES", "Interior" } } },
+            { "Schedule", new Dictionary<string, string> { { "EN", "Schedule" }, { "ES", "Agenda|Calendario" } } },
+            { "MoviesAndConcessions", new Dictionary<string, string> { { "EN", "Movies_&_Concessions" }, { "ES", "Películas_y_Refrigerios" } } },
+            { "Portraits", new Dictionary<string, string> { { "EN", "Portraits" }, { "ES", "Retratos" } } },
+            { "Marriage", new Dictionary<string, string> { { "EN", "Marriage" }, { "ES", "Matrimonio" } } },
+            { "Timeline", new Dictionary<string, string> { { "EN", "Timeline" }, { "ES", "Línea_de_Tiempo" } } },
+            { "Interior", new Dictionary<string, string> { { "EN", "Interior|Interior_Layout" }, { "ES", "Interior" } } },
 
             // Claves para tipos de regalos
             { "Love", new Dictionary<string, string> { { "EN", "Love" }, { "ES", "Le_encanta" } } },
@@ -28,12 +33,15 @@
 
             // MARK: - Missions
             
-            { "QuestItems", new Dictionary<string, string> { { "EN", "List_of_Quest_Items" }, { "ES", "Lista_de_objetos_de_misi.C3.B3n" } } },
+            { "StoryQuests", new Dictionary<string, string> { { "EN", "List_of_Story_Quests" }, { "ES", "Lista_de_misiones_de_historia" } } },
+            { "SpecialOrders", new Dictionary<string, string> { { "EN", "List_of_Special_Orders" }, { "ES", "Lista_de_pedidos_especiales" } } },
+            { "QiSpecialOrders", new Dictionary<string, string> { { "EN", "List_of_Mr._Qi's_Special_Orders" }, { "ES", "Lista_de_pedidos_especiales_del_Sr._Qi" } } },
+            { "QuestItems", new Dictionary<string, string> { { "EN", "List_of_Quest_Items" }, { "ES", "Lista_de_objetos_de_misión" } } },
 
             // MARK: - Farmhouse
             { "FarmhouseUpgrades", new Dictionary<string, string> { { "EN", "Upgrades" }, { "ES", "Mejoras" } } },
             { "FarmhouseRenovations", new Dictionary<string, string> { { "EN", "Renovations" }, { "ES", "Renovaciones" } } },
-            { "SpouseRooms", new Dictionary<string, string> { { "EN", "Spouse.2FRoommate_Rooms" }, { "ES", "Habitaciones_para_c.C3.B3nyuges.2Fcompa.C3.B1eros" } } },
+            { "SpouseRooms", new Dictionary<string, string> { { "EN", "Spouse/Roommate_Rooms" }, { "ES", "Habitaciones_para_cónyuges/compañeros" } } },
 
             // MARK: - Animals
             { "Pets", new Dictionary<string, string> { { "EN", "Pets" }, { "ES", "Mascotas" } } },
