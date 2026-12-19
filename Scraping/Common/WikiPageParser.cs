@@ -67,7 +67,7 @@ namespace Scraping.Common
             var content = doc.DocumentNode.SelectSingleNode("//div[@id='mw-content-text']/div[contains(@class,'mw-parser-output')]");
             if (content == null) return root;
 
-            var skipIds = new HashSet<string>(skipSectionIds);
+            var skipIds = new HashSet<string>(skipSectionIds.Select(BaseManager.NormalizeAnchor));
             var stack = new Stack<WikiSectionNode>();
             stack.Push(root);
             var inlineRun = new List<HtmlNode>();
@@ -110,7 +110,7 @@ namespace Scraping.Common
                     string id = headline?.GetAttributeValue("id", "") ?? "";
                     if (string.IsNullOrEmpty(id)) id = headingNode.GetAttributeValue("id", "");
 
-                    if (level == 2) skipping = skipIds.Contains(id);
+                    if (level == 2) skipping = skipIds.Contains(BaseManager.NormalizeAnchor(id));
                     if (skipping) continue;
 
                     while (stack.Peek().Level >= level) stack.Pop();
@@ -266,16 +266,21 @@ namespace Scraping.Common
             return found;
         }
 
+        // Los ids se comparan normalizados: la wiki puede escribirlos con entidades o anclas antiguas
+        // ("Fruit_Quality_&amp;_Price", "Oto.C3.B1o").
         private static WikiSectionNode? FindAndDetach(WikiSectionNode parent, string id)
+            => FindAndDetachNormalized(parent, BaseManager.NormalizeAnchor(id));
+
+        private static WikiSectionNode? FindAndDetachNormalized(WikiSectionNode parent, string normalizedId)
         {
             foreach (var child in parent.Children.ToList())
             {
-                if (child.Id == id)
+                if (BaseManager.NormalizeAnchor(child.Id) == normalizedId)
                 {
                     parent.Children.Remove(child);
                     return child;
                 }
-                var found = FindAndDetach(child, id);
+                var found = FindAndDetachNormalized(child, normalizedId);
                 if (found != null) return found;
             }
             return null;

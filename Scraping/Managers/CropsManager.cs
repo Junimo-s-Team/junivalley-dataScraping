@@ -2,8 +2,8 @@ using HtmlAgilityPack;
 using PuppeteerSharp;
 using Scraping.Common;
 using Scraping.Models;
-using System.Globalization;
 using System.Text.RegularExpressions;
+using static Scraping.Common.WikiCellParser;
 using static Scraping.Common.WikiPageParser;
 
 namespace Scraping.Managers
@@ -17,7 +17,6 @@ namespace Scraping.Managers
 
         // Marca de nota al pie al final de un texto: "20.77g/d 2" o "57.14g/d*"
         private static readonly Regex FootnoteMarkRegex = new Regex(@"\s*(\*+|\d+)$", RegexOptions.Compiled);
-        private static readonly Regex NumberRegex = new Regex(@"[−-]?\d[\d.,\s]*", RegexOptions.Compiled);
 
         public CropsManager(IBrowser browser) : base(browser) { }
 
@@ -44,33 +43,19 @@ namespace Scraping.Managers
             {
                 Title = root.Title,
                 Description = RenderText(root.Blocks),
-                Basics = ToCropsSection(basics),
+                Basics = ToContentSection(basics),
                 Seasons = seasons,
-                ArtisanGoods = ToCropsSection(artisanGoods),
-                Achievements = ToCropsSection(achievements),
-                Notes = ToCropsSection(notes),
-                ExternalLinks = ToCropsSection(externalLinks),
-                AdditionalSections = root.Children.Select(c => ToCropsSection(c)!).ToList()
+                ArtisanGoods = ToContentSection(artisanGoods),
+                Achievements = ToContentSection(achievements),
+                Notes = ToContentSection(notes),
+                ExternalLinks = ToContentSection(externalLinks),
+                AdditionalSections = root.Children.Select(c => ToContentSection(c)!).ToList()
             };
 
             SaveDataToJson(cropsPage, "Crops", languageCode, OutputPaths.Crops);
         }
 
         // MARK: - Sections
-
-        private static CropsSectionModel? ToCropsSection(WikiSectionNode? section)
-        {
-            if (section == null) return null;
-
-            return new CropsSectionModel
-            {
-                Title = section.Title,
-                Description = RenderText(section.Blocks),
-                Images = ToImages(section.Blocks),
-                Tables = section.Tables.Select(ParseWikiTable).ToList(),
-                Sections = section.Children.Select(c => ToCropsSection(c)!).ToList()
-            };
-        }
 
         private CropSeasonModel ScrapeSeason(string key, WikiSectionNode section, string languageCode)
         {
@@ -104,7 +89,7 @@ namespace Scraping.Managers
             if (cropTable != null) ParseCropTable(cropTable, crop, languageCode);
 
             crop.Tables = section.Tables.Where(t => t != cropTable).Select(ParseWikiTable).ToList();
-            crop.Sections = section.Children.Select(c => ToCropsSection(c)!).ToList();
+            crop.Sections = section.Children.Select(c => ToContentSection(c)!).ToList();
             return crop;
         }
 
@@ -114,11 +99,6 @@ namespace Scraping.Managers
             var rows = GetTableRows(table);
             return rows.Count >= 2 && rows[0].Skip(1).Any(IsImageOnlyCell);
         }
-
-        // Celda que solo contiene la imagen de una fase (sin texto). Normalmente es un <figure>, pero alguna
-        // página tiene la imagen suelta en un <span> (p. ej. la fase 1 de la uva en ES).
-        private static bool IsImageOnlyCell(HtmlNode cell)
-            => cell.SelectSingleNode(".//img") != null && cell.SelectSingleNode(".//table") == null && GetText(cell).Length == 0;
 
         /// <summary>
         /// Columnas: Semillas | Fase 1..N | Cosecha (2 columnas si rebrota) | Venta | Energía/Salud | [Se usa en].
@@ -142,7 +122,7 @@ namespace Scraping.Managers
             for (int i = 1; i <= stageCount; i++)
             {
                 string days = i < durations.Count && durations[i] != images[i] ? GetDurationText(durations[i]) : string.Empty;
-                crop.Stages.Add(new CropStageModel
+                crop.Stages.Add(new WikiGrowthStageModel
                 {
                     Image = GetCellImage(images[i]),
                     Days = days,
@@ -165,7 +145,7 @@ namespace Scraping.Managers
 
             if (sellColumn < images.Count)
             {
-                crop.SellPrices = ParseSellPrices(images[sellColumn]);
+                crop.SellPrices = ParseQualityPrices(images[sellColumn]);
                 // Si la celda de venta no ocupa las dos filas, debajo está el oro por día
                 if (sellColumn < durations.Count && durations[sellColumn] != images[sellColumn])
                     crop.GoldPerDay = ParseGoldPerDay(durations[sellColumn], footnotes, languageCode);
@@ -236,101 +216,6 @@ namespace Scraping.Managers
             return seed;
         }
 
-        // Precio por calidad: subtabla con una fila por calidad (icono + precio). Sin subtabla, el texto de la celda.
-        private List<CropSellPriceModel> ParseSellPrices(HtmlNode cell)
-        {
-            var prices = new List<CropSellPriceModel>();
-            var rows = cell.SelectNodes(".//table//tr");
-            if (rows == null)
-            {
-                string text = GetText(cell);
-                if (text.Length == 0) return prices;
-                var icon = cell.Descendants("img").FirstOrDefault(i => !IsGoldIcon(i));
-                prices.Add(new CropSellPriceModel
-                {
-                    Quality = "Base",
-                    Image = ToFullSizeImageUrl(icon?.GetAttributeValue("src", "")),
-                    Price = text,
-                    PriceValue = ParsePrice(text)
-                });
-                return prices;
-            }
-
-            foreach (var row in rows)
-            {
-                var cells = row.SelectNodes("./td");
-                if (cells == null || cells.Count < 2) continue;
-                string price = GetText(cells[1]);
-                prices.Add(new CropSellPriceModel
-                {
-                    Quality = GetQuality(cells[0]),
-                    Image = ToFullSizeImageUrl(cells[0].SelectSingleNode(".//div[contains(@class,'backimage')]//img")?.GetAttributeValue("src", "")),
-                    Price = price,
-                    PriceValue = ParsePrice(price)
-                });
-            }
-            return prices;
-        }
-
-        // Energía y salud por calidad: subtabla con filas [icono energía, valor, icono salud, valor].
-        private static List<CropEdibilityModel> ParseEdibility(HtmlNode cell)
-        {
-            var values = new List<CropEdibilityModel>();
-            var rows = cell.SelectNodes(".//table//tr");
-            if (rows == null) return values;
-
-            foreach (var row in rows)
-            {
-                var cells = row.SelectNodes("./td");
-                if (cells == null || cells.Count < 4) continue;
-                values.Add(new CropEdibilityModel
-                {
-                    Quality = GetQuality(cells[0]),
-                    Energy = ParseInt(GetText(cells[1])),
-                    Health = ParseInt(GetText(cells[3]))
-                });
-            }
-            return values;
-        }
-
-        // Una entrada por línea (cada objeto, lote o aldeano), con su texto completo ("Vincent (Le encanta)") y su icono.
-        private static List<WikiItemModel> ParseUsedIn(HtmlNode cell)
-        {
-            var items = new List<WikiItemModel>();
-            foreach (var line in SplitIntoLines(CleanClone(cell)))
-            {
-                string text = TidyText(string.Join(" ", line.Select(n => GetText(n)).Where(t => t.Length > 0)));
-                if (text.Length == 0) continue;
-                var icon = line.SelectMany(n => n.DescendantsAndSelf()).FirstOrDefault(n => n.Name == "img" && !IsGoldIcon(n));
-                items.Add(new WikiItemModel { Name = text, Image = ToFullSizeImageUrl(icon?.GetAttributeValue("src", "")) });
-            }
-            return items;
-        }
-
-        // Líneas de una celda: se separan por <br>, y cada párrafo, bloque u objeto (span.nametemplate) es una línea propia.
-        private static List<List<HtmlNode>> SplitIntoLines(HtmlNode node)
-        {
-            var lines = new List<List<HtmlNode>> { new List<HtmlNode>() };
-            foreach (var child in node.ChildNodes)
-            {
-                bool ownLine = child.Name is "p" or "div" or "ul" or "ol" or "li" || (child.Name == "span" && child.HasClass("nametemplate"));
-                if (child.Name == "br")
-                {
-                    lines.Add(new List<HtmlNode>());
-                }
-                else if (ownLine)
-                {
-                    lines.Add(new List<HtmlNode> { child });
-                    lines.Add(new List<HtmlNode>());
-                }
-                else
-                {
-                    lines.Last().Add(child);
-                }
-            }
-            return lines.Where(l => l.Count > 0).ToList();
-        }
-
         private static List<CropGoldPerDayModel> ParseGoldPerDay(HtmlNode cell, Dictionary<string, string> footnotes, string languageCode)
         {
             var values = new List<CropGoldPerDayModel>();
@@ -385,79 +270,6 @@ namespace Scraping.Managers
                 }
             }
             return notes;
-        }
-
-        // MARK: - Helpers
-
-        // Trozos de un nodo separados por <br> (cada trozo es una lista de nodos hermanos).
-        private static List<List<HtmlNode>> SplitByLineBreaks(HtmlNode node)
-        {
-            var segments = new List<List<HtmlNode>> { new List<HtmlNode>() };
-            foreach (var child in node.ChildNodes)
-            {
-                if (child.Name == "br") segments.Add(new List<HtmlNode>());
-                else segments.Last().Add(child);
-            }
-            return segments.Where(s => s.Count > 0).ToList();
-        }
-
-        // Calidad según el icono superpuesto (Silver_Quality_Icon, Gold_Quality_Icon...). Sin icono: Base.
-        private static string GetQuality(HtmlNode cell)
-        {
-            string src = cell.SelectSingleNode(".//div[contains(@class,'foreimage')]//img")?.GetAttributeValue("src", "") ?? string.Empty;
-            foreach (var quality in new[] { "Silver", "Gold", "Iridium" })
-            {
-                if (src.Contains($"/{quality}_Quality_Icon", StringComparison.OrdinalIgnoreCase) || src.Contains($"-{quality}_Quality_Icon", StringComparison.OrdinalIgnoreCase))
-                    return quality;
-            }
-            return "Base";
-        }
-
-        private static string GetCellImage(HtmlNode cell)
-            => ToFullSizeImageUrl((cell.SelectSingleNode(".//figure//img") ?? cell.SelectSingleNode(".//img"))?.GetAttributeValue("src", ""));
-
-        // Texto de una celda de duración: las marcas de nota se muestran como "(1)" y, cuando un salto de línea
-        // separa dos valores con nota, como " / ": "2 days (1) / 1 day (2)" (sin regar / regado).
-        private static string GetDurationText(HtmlNode cell)
-        {
-            var clone = CleanClone(cell);
-            foreach (var br in clone.SelectNodes(".//br")?.ToList() ?? new List<HtmlNode>())
-            {
-                var previous = br.PreviousSibling;
-                while (previous != null && previous.NodeType == HtmlNodeType.Text && previous.InnerText.Trim().Length == 0) previous = previous.PreviousSibling;
-                bool separatesValues = previous != null && previous.Name == "sup";
-                br.ParentNode.ReplaceChild(clone.OwnerDocument.CreateTextNode(separatesValues ? " / " : " "), br);
-            }
-            foreach (var sup in clone.SelectNodes(".//sup")?.ToList() ?? new List<HtmlNode>())
-                sup.ParentNode.ReplaceChild(clone.OwnerDocument.CreateTextNode($" ({GetText(sup)})"), sup);
-            return GetText(clone);
-        }
-
-        // Primer número seguido de "day(s)"/"día(s)": "Total: 7 days" → 7, "1-2 días" → 1, "Up to the 21st" → null.
-        private static int? ParseDays(string text)
-        {
-            var match = Regex.Match(text, @"(\d+)(?:\s*[-–]\s*\d+)?\s*(?:days?|días?|dias?)\b", RegexOptions.IgnoreCase);
-            return match.Success ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : null;
-        }
-
-        private static int? ParseInt(string text)
-        {
-            var match = Regex.Match(text, @"[−-]?\d+");
-            if (!match.Success) return null;
-            return int.Parse(match.Value.Replace('−', '-'), CultureInfo.InvariantCulture);
-        }
-
-        // "≈ 2.86g/d" → 2.86 (EN) / "−20,74o/d" → -20.74 (ES): en español la coma es el separador decimal.
-        private static decimal? ParseDecimal(string text, string languageCode)
-        {
-            var match = NumberRegex.Match(text);
-            if (!match.Success) return null;
-
-            string number = Regex.Replace(match.Value, @"\s", string.Empty).Replace('−', '-');
-            number = languageCode.ToUpper() == "ES"
-                ? number.Replace(".", string.Empty).Replace(',', '.')
-                : number.Replace(",", string.Empty);
-            return decimal.TryParse(number.TrimEnd('.'), NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : null;
         }
     }
 }
