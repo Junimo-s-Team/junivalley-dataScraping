@@ -29,6 +29,11 @@ namespace Scraping.Managers
             // Hacemos que parezca un navegador normal
             await page.SetUserAgentAsync("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/117.0.0.0 Safari/537.36");
 
+            // Sin JavaScript: leemos el HTML tal y como lo sirve la wiki. Con JavaScript, la wiki pliega
+            // los desplegables (display:none) en un momento impredecible y su contenido se perdía unas
+            // veces sí y otras no (p. ej. las soluciones de las misiones).
+            await page.SetJavaScriptEnabledAsync(false);
+
             await page.GoToAsync(url, new NavigationOptions { Timeout = 60000 }); // Aumentamos el timeout a 60 segundos
 
             // Si se proporciona un selector, esperamos a que aparezca.
