@@ -8,6 +8,7 @@ namespace Scraping.Common
         public const string Villagers = "villagers";
         public const string Quests = "quests";
         public const string General = "general";
+        public const string Animals = "animals";
 
         public static string Root
         {

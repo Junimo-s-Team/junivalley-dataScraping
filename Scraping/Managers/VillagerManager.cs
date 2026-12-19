@@ -31,8 +31,11 @@ namespace Scraping.Managers
             string GetInfoboxText(string translatedKey) => GetVisibleText(GetInfoboxNode(translatedKey));
 
             string birthdayValue = GetInfoboxText(keys["Birthday"]);
-            var addressNode = GetInfoboxNode(keys["Address"])?.SelectSingleNode(".//a");
-            string addressValue = addressNode?.InnerText.Trim() ?? string.Empty;
+            var addressCell = GetInfoboxNode(keys["Address"]);
+            // El enlace solo sirve para buscar las imágenes de la casa: la dirección es el texto completo de la celda,
+            // porque a veces no lleva enlace (Krobus, Enano, Leo en ES) o tiene varias líneas (Leo en EN)
+            var addressNode = addressCell?.SelectSingleNode(".//a");
+            string addressValue = GetAddressText(addressCell);
             string clinicVisitValue = GetInfoboxText(keys["Clinic"]);
             string addressValueUrl = addressNode?.GetAttributeValue("href", string.Empty) ?? string.Empty;
 
@@ -523,6 +526,23 @@ namespace Scraping.Managers
             // Primera imagen de la sección "Timeline" (solo la tienen algunos aldeanos).
             var sectionNodes = GetSectionNodes(htmlDocument, keys["Timeline"]);
             return GetImageUrl(FindInSection(sectionNodes, n => n.Name == "img"));
+        }
+
+        // Texto de la celda de dirección; los iconos de corazón ("Hut (<6 ❤)") se conservan como ❤
+        private string GetAddressText(HtmlNode? cell)
+        {
+            if (cell == null) return string.Empty;
+
+            var clone = cell.CloneNode(true);
+            var hearts = clone.SelectNodes(".//img[contains(@src, 'HeartIcon')]");
+            if (hearts != null)
+            {
+                foreach (var heart in hearts.ToList())
+                {
+                    heart.ParentNode.ReplaceChild(clone.OwnerDocument.CreateTextNode("❤"), heart);
+                }
+            }
+            return GetVisibleText(clone);
         }
 
         private async Task<(string outside, string map, string interior)> GetHouseImages(string addressUrlPart, Dictionary<string, string> keys, string languageCode)

@@ -49,6 +49,26 @@ namespace Scraping.Managers
             return await Task.FromResult(doc);
         }
 
+        //Save generic data in json
+        protected void SaveDataToJson<T>(T data, string fileName, string languageCode, string subfolder)
+        {
+            string fullFileName = $"{fileName}.json";
+            string path = OutputPaths.GetFolder(languageCode, subfolder);
+            string fullPath = Path.Combine(path, fullFileName);
+
+            var serializerSettings = new JsonSerializerSettings
+            {
+                ContractResolver = new CamelCasePropertyNamesContractResolver(),
+                Formatting = Formatting.Indented
+            };
+            string json = JsonConvert.SerializeObject(data, serializerSettings);
+
+            if (!Directory.Exists(path))
+            {
+                Directory.CreateDirectory(path);
+            }
+            File.WriteAllText(fullPath, json);
+        }
         //Save villager data in json
         public void ConvertToJson(VillagerModel villagerData, string language)
         {
