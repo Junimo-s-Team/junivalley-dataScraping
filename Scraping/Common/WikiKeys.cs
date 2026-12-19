@@ -75,6 +75,15 @@
             { "CropsAchievements", new Dictionary<string, string> { { "EN", "Achievements" }, { "ES", "Logros" } } },
             { "CropsNotes", new Dictionary<string, string> { { "EN", "Notes" }, { "ES", "Notas" } } },
             { "CropsExternalLinks", new Dictionary<string, string> { { "EN", "External_Links" }, { "ES", "Otras_fuentes" } } },
+
+            // MARK: - Fruit Trees
+            { "FruitTreesQualityPrice", new Dictionary<string, string> { { "EN", "Fruit_Quality_&_Price" }, { "ES", "Calidad_y_Precio_de_la_Fruta" } } },
+            { "FruitTreesSpring", new Dictionary<string, string> { { "EN", "Spring" }, { "ES", "Primavera" } } },
+            { "FruitTreesSummer", new Dictionary<string, string> { { "EN", "Summer" }, { "ES", "Verano" } } },
+            { "FruitTreesFall", new Dictionary<string, string> { { "EN", "Fall" }, { "ES", "Otoño" } } },
+            { "FruitTreesWeather", new Dictionary<string, string> { { "EN", "Weather" }, { "ES", "Clima" } } },
+            { "FruitTreesTips", new Dictionary<string, string> { { "EN", "Tips" }, { "ES", "Consejos" } } },
+            { "FruitTreesBugs", new Dictionary<string, string> { { "EN", "Bugs" }, { "ES", "Errores" } } },
         };
 
         /// <summary>
