@@ -294,6 +294,74 @@ namespace Scraping.Managers
             return result;
         }
 
+        // MARK: - Tablas genéricas
+
+        // Tabla sin estructura fija: título (cabecera de una sola celda), última fila de cabeceras y celdas.
+        protected static WikiTableModel ParseWikiTable(HtmlNode table)
+        {
+            var model = new WikiTableModel();
+            var rows = table.SelectNodes("./tr | ./tbody/tr | ./thead/tr") ?? Enumerable.Empty<HtmlNode>();
+            var headerRows = rows
+                .Select(r => r.ChildNodes.Where(c => c.Name is "td" or "th").ToList())
+                .TakeWhile(cells => cells.Count > 0 && cells.All(c => c.Name == "th"))
+                .ToList();
+
+            if (headerRows.Count > 0 && headerRows[0].Count == 1)
+            {
+                model.Title = WikiPageParser.GetText(headerRows[0][0]);
+                headerRows.RemoveAt(0);
+            }
+            if (headerRows.Count > 0)
+            {
+                model.Headers = headerRows.Last().Select(c => WikiPageParser.GetText(c)).ToList();
+            }
+
+            model.Rows = GetTableRows(table).Select(cells => cells.Select(ParseWikiTableCell).ToList()).ToList();
+            return model;
+        }
+
+        protected static WikiTableCellModel ParseWikiTableCell(HtmlNode cell)
+        {
+            var model = new WikiTableCellModel
+            {
+                Text = string.Join("\n", GetVisibleText(cell).Split('\n').Select(WikiPageParser.TidyText).Where(l => l.Length > 0))
+            };
+            var itemImages = new HashSet<HtmlNode>();
+            foreach (var item in GetLinkedItems(cell))
+            {
+                model.Items.Add(new WikiItemModel { Name = item.Name, Image = WikiPageParser.ToFullSizeImageUrl(item.Image?.GetAttributeValue("src", "")) });
+                if (item.Image != null) itemImages.Add(item.Image);
+            }
+            foreach (var img in cell.Descendants("img").Where(i => !itemImages.Contains(i) && !IsGoldIcon(i)))
+            {
+                model.Images.Add(WikiPageParser.ToFullSizeImageUrl(img.GetAttributeValue("src", "")));
+            }
+            return model;
+        }
+
+        // Objetos enlazados de un nodo: cada enlace (no de archivo) junto al icono que comparte su <span>
+        // ("nametemplate"). Los enlaces sin icono también se devuelven, con Image = null.
+        protected static List<(string Name, HtmlNode? Image)> GetLinkedItems(HtmlNode node)
+        {
+            var items = new List<(string Name, HtmlNode? Image)>();
+            foreach (var link in node.Descendants("a"))
+            {
+                string href = link.GetAttributeValue("href", string.Empty);
+                if (href.Contains("/File:") || link.SelectSingleNode(".//img") != null) continue;
+                if (link.Ancestors("span").Any(a => a.GetAttributeValue("style", "").Replace(" ", "").Contains("display:none"))) continue;
+
+                string name = WikiPageParser.GetText(link);
+                if (name.Length == 0) continue;
+                var parent = link.ParentNode;
+                var image = parent != null && parent.Name == "span" ? parent.Descendants("img").FirstOrDefault(i => !IsGoldIcon(i)) : null;
+                items.Add((name, image));
+            }
+            return items;
+        }
+
+        protected static bool IsGoldIcon(HtmlNode img)
+            => Path.GetFileName(img.GetAttributeValue("src", string.Empty)).EndsWith("Gold.png", StringComparison.OrdinalIgnoreCase);
+
         // URL absoluta de la primera imagen dentro del nodo.
         protected string GetImageUrl(HtmlNode? node)
         {

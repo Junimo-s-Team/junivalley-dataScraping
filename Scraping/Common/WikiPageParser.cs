@@ -19,6 +19,8 @@ namespace Scraping.Common
         public string Image = string.Empty;
         public string Caption = string.Empty;
         public string Link = string.Empty;
+        // Número de tablas de la sección que hay antes de este bloque (p. ej. las notas al pie van tras la tabla)
+        public int TablesBefore;
     }
 
     // Árbol intermedio de la página: cada encabezado abre una sección que recoge su contenido en orden.
@@ -76,7 +78,9 @@ namespace Scraping.Common
                 if (inlineRun.Count > 0 && !skipping)
                 {
                     var paragraph = HtmlNode.CreateNode("<p>" + string.Concat(inlineRun.Select(n => n.OuterHtml)) + "</p>");
+                    int first = stack.Peek().Blocks.Count;
                     AddParagraph(stack.Peek(), paragraph);
+                    MarkTablesBefore(stack.Peek(), first);
                 }
                 inlineRun.Clear();
             }
@@ -118,6 +122,7 @@ namespace Scraping.Common
 
                 if (skipping) continue;
                 var current = stack.Peek();
+                int firstBlock = current.Blocks.Count;
 
                 switch (node.Name)
                 {
@@ -143,10 +148,16 @@ namespace Scraping.Common
                         if (node.GetAttributeValue("id", "") != "toc") AddImagesFromDiv(current, node);
                         break;
                 }
+                MarkTablesBefore(current, firstBlock);
             }
 
             FlushInline();
             return root;
+        }
+
+        private static void MarkTablesBefore(WikiSectionNode section, int firstBlock)
+        {
+            for (int i = firstBlock; i < section.Blocks.Count; i++) section.Blocks[i].TablesBefore = section.Tables.Count;
         }
 
         private static void AddParagraph(WikiSectionNode section, HtmlNode paragraph)
@@ -370,8 +381,13 @@ namespace Scraping.Common
                     br.ParentNode?.ReplaceChild(clone.OwnerDocument.CreateTextNode(" "), br);
             }
 
-            string text = WebUtility.HtmlDecode(clone.InnerText).Replace('\u00A0', ' ');
-            text = Regex.Replace(text, @"\s+", " ");
+            return TidyText(WebUtility.HtmlDecode(clone.InnerText));
+        }
+
+        /// <summary>Normaliza los espacios de un texto de la wiki (en una sola línea).</summary>
+        public static string TidyText(string text)
+        {
+            text = Regex.Replace(text.Replace('\u00A0', ' '), @"\s+", " ");
             // Los enlaces/iconos dejan espacios sueltos: "gatos ." / "( 600 + 1 )" / "(+1.4) ,"
             text = Regex.Replace(text, @"\s+([,.;:!?)])", "$1");
             text = Regex.Replace(text, @"\(\s+", "(");

@@ -63,6 +63,18 @@
             { "PetGifts", new Dictionary<string, string> { { "EN", "Pet Gifts" }, { "ES", "Regalos de mascotas" } } },
             { "DogGifts", new Dictionary<string, string> { { "EN", "Dog Gifts" }, { "ES", "Regalos_de_perros" } } },
             { "TurtleGifts", new Dictionary<string, string> { { "EN", "Turtle Gifts" }, { "ES", "Regalos_de_tortuga" } } },
+
+            // MARK: - Crops
+            { "CropsBasics", new Dictionary<string, string> { { "EN", "Basics" }, { "ES", "Lo_básico" } } },
+            { "SpringCrops", new Dictionary<string, string> { { "EN", "Spring_Crops" }, { "ES", "Cultivos_de_primavera" } } },
+            { "SummerCrops", new Dictionary<string, string> { { "EN", "Summer_Crops" }, { "ES", "Cultivos_de_verano" } } },
+            { "FallCrops", new Dictionary<string, string> { { "EN", "Fall_Crops" }, { "ES", "Cultivos_de_otoño" } } },
+            { "WinterCrops", new Dictionary<string, string> { { "EN", "Winter_Crops" }, { "ES", "Cultivos_de_invierno" } } },
+            { "SpecialCrops", new Dictionary<string, string> { { "EN", "Special_Crops" }, { "ES", "Cultivos_especiales" } } },
+            { "CropsArtisanGoods", new Dictionary<string, string> { { "EN", "Artisan_Goods" }, { "ES", "Productos_artesanales" } } },
+            { "CropsAchievements", new Dictionary<string, string> { { "EN", "Achievements" }, { "ES", "Logros" } } },
+            { "CropsNotes", new Dictionary<string, string> { { "EN", "Notes" }, { "ES", "Notas" } } },
+            { "CropsExternalLinks", new Dictionary<string, string> { { "EN", "External_Links" }, { "ES", "Otras_fuentes" } } },
         };
 
         /// <summary>

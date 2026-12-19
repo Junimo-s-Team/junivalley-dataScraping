@@ -12,8 +12,9 @@ while (true)
     Console.WriteLine("  2. Datos de Misiones (Quests)");
     Console.WriteLine("  3. Datos de la Casa de Campo (Farmhouse)");
     Console.WriteLine("  4. Datos de Animales (Animals)");
-    Console.WriteLine("  5. Extraer todo");
-    Console.WriteLine("  6. Salir");
+    Console.WriteLine("  5. Datos de Cultivos (Crops)");
+    Console.WriteLine("  6. Extraer todo");
+    Console.WriteLine("  7. Salir");
     Console.Write("Elige una opción y pulsa Intro: ");
 
     string? choice = Console.ReadLine();
@@ -33,16 +34,20 @@ while (true)
             await ProcessAnimals();
             break;
         case "5":
+            await ProcessCrops();
+            break;
+        case "6":
             await ProcessQuests();
             await ProcessVillagers();
             await ProcessFarmhouse();
             await ProcessAnimals();
+            await ProcessCrops();
             break;
-        case "6":
+        case "7":
             Console.WriteLine("Saliendo del programa...");
             return;
         default:
-            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 6.");
+            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 7.");
             break;
     }
 }
@@ -237,5 +242,36 @@ async Task ProcessAnimals()
     {
         await CloseBrowserAsync(browser);
         Console.WriteLine("--- Scraper de Animales Finalizado ---");
+    }
+}
+
+async Task ProcessCrops()
+{
+    Console.WriteLine("--- Iniciando Scraper de Cultivos ---");
+    IBrowser? browser = null;
+    try
+    {
+        using var browserFetcher = new BrowserFetcher();
+        await browserFetcher.DownloadAsync();
+        browser = await Puppeteer.LaunchAsync(new LaunchOptions { Headless = true });
+        var manager = new CropsManager(browser);
+
+        foreach (var lang in GeneralConstants.LANGUAGES)
+        {
+            string langCode = GetLanguageCode(lang);
+            Console.WriteLine($"Extrayendo datos de cultivos para el idioma: {langCode}");
+            OutputPaths.ResetFolder(langCode, OutputPaths.Crops);
+            await manager.ScrapeAndSaveCrops(langCode);
+            Console.WriteLine($"[ÉXITO] Datos de cultivos guardados para el idioma {langCode}");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[ERROR FATAL] El scraper de cultivos falló: {ex.Message}");
+    }
+    finally
+    {
+        await CloseBrowserAsync(browser);
+        Console.WriteLine("--- Scraper de Cultivos Finalizado ---");
     }
 }
