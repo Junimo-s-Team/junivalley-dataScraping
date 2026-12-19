@@ -54,6 +54,7 @@ while (true)
 
 async Task ProcessVillagers()
 {
+    var villagerTimeout = TimeSpan.FromMinutes(3);
     var villagersFailure = new ConcurrentBag<string>();
     var jobs = new List<(VillagerModel villager, string languagePrefix)>();
 
@@ -83,17 +84,34 @@ async Task ProcessVillagers()
         const int maxRetries = 3;
         for (int attempt = 1; attempt <= maxRetries; attempt++)
         {
+            // Límite de tiempo por intento, arranque del navegador incluido: a veces Chromium arrancaba o
+            // una descarga se quedaba esperando para siempre sin dar error y bloqueaba toda la extracción.
+            // Al vencer se mata el navegador, se cuenta como fallo y se reintenta.
+            var launcher = new Launcher();
             IBrowser? browser = null;
             try
             {
-                browser = await Puppeteer.LaunchAsync(new LaunchOptions { Headless = true });
-                var manager = new VillagerManager(browser);
+                var attemptTask = Task.Run(async () =>
+                {
+                    browser = await launcher.LaunchAsync(new LaunchOptions { Headless = true });
+                    var manager = new VillagerManager(browser);
 
-                string villagerNameForUrl = VillagerLanguageNames.GetTranslatedName(villager.Name, languageCode);
-                string url = $"https://{languagePrefix.ToLower()}{GeneralConstants.BASE_URL}/{villagerNameForUrl}";
+                    string villagerNameForUrl = VillagerLanguageNames.GetTranslatedName(villager.Name, languageCode);
+                    string url = $"https://{languagePrefix.ToLower()}{GeneralConstants.BASE_URL}/{villagerNameForUrl}";
 
-                VillagerModel villagerData = await manager.GetVillagerPrimaryData(url, villager, languageCode);
-                manager.ConvertToJson(villagerData, villagerData.Language);
+                    VillagerModel data = await manager.GetVillagerPrimaryData(url, villager, languageCode);
+                    manager.ConvertToJson(data, data.Language);
+                    return data;
+                });
+
+                if (await Task.WhenAny(attemptTask, Task.Delay(villagerTimeout)) != attemptTask)
+                {
+                    // Al matar el navegador la tarea colgada termina con error: se observa para que no quede suelta.
+                    _ = attemptTask.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                    throw new TimeoutException($"Sin respuesta tras {villagerTimeout.TotalMinutes} minutos.");
+                }
+
+                VillagerModel villagerData = await attemptTask;
                 Console.WriteLine($"[ÉXITO] Guardado: {villager.Name} en idioma {villagerData.Language}");
                 break; // Éxito, salimos del bucle de reintentos
             }
@@ -106,6 +124,11 @@ async Task ProcessVillagers()
             finally
             {
                 await CloseBrowserAsync(browser);
+                // Si el navegador no llegó a arrancar del todo (o arrancó tras vencer el plazo), se mata su proceso igualmente.
+                if (launcher.Process is { HasExited: false })
+                {
+                    try { await launcher.Process.KillAsync(); } catch { /* Ya no existe */ }
+                }
             }
         }
     });
