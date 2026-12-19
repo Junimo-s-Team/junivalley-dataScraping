@@ -7,41 +7,22 @@
 
         // Mascotas: imágenes y regalos por tipo (Cat, Dog, Turtle) + el texto completo de la sección
         public List<PetModel> Pets { get; set; } = new List<PetModel>();
-        public AnimalSectionModel? PetsInfo { get; set; }
+        public WikiSectionModel? PetsInfo { get; set; }
 
         public HorseModel? Horse { get; set; }
 
         // Cuidado animal (amistad, ánimo, producción, calidad, comida...) y venta de animales
-        public AnimalSectionModel? AnimalCare { get; set; }
-        public AnimalSectionModel? SellingAnimals { get; set; }
+        public WikiSectionModel? AnimalCare { get; set; }
+        public WikiSectionModel? SellingAnimals { get; set; }
 
         public FarmAnimalGroupModel? CoopAnimals { get; set; }
         public FarmAnimalGroupModel? BarnAnimals { get; set; }
-        public AnimalSectionModel? SlimeHutch { get; set; }
+        public WikiSectionModel? SlimeHutch { get; set; }
         public OtherAnimalsModel? OtherAnimals { get; set; }
-        public AnimalSectionModel? Bugs { get; set; }
+        public WikiSectionModel? Bugs { get; set; }
 
         // Secciones de primer nivel de la wiki que no encajan en ninguna de las anteriores (red de seguridad)
-        public List<AnimalSectionModel> AdditionalSections { get; set; } = new List<AnimalSectionModel>();
-    }
-
-    /// <summary>
-    /// Sección de texto de la wiki. Description une los párrafos con líneas en blanco y muestra las listas
-    /// como líneas "- elemento", en el mismo orden en que aparecen en la página.
-    /// </summary>
-    public class AnimalSectionModel
-    {
-        public string Title { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public List<AnimalImageModel> Images { get; set; } = new List<AnimalImageModel>();
-        public List<AnimalSectionModel> Sections { get; set; } = new List<AnimalSectionModel>();
-    }
-
-    public class AnimalImageModel
-    {
-        public string Image { get; set; } = string.Empty;
-        // Pie de foto
-        public string Description { get; set; } = string.Empty;
+        public List<WikiSectionModel> AdditionalSections { get; set; } = new List<WikiSectionModel>();
     }
 
     public class PetModel
@@ -121,7 +102,7 @@
     {
         public string Name { get; set; } = string.Empty;
         public string Image { get; set; } = string.Empty;
-        public List<AnimalImageModel> Images { get; set; } = new List<AnimalImageModel>();
+        public List<WikiImageModel> Images { get; set; } = new List<WikiImageModel>();
         public string Description { get; set; } = string.Empty;
     }
 }

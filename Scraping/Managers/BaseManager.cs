@@ -88,7 +88,7 @@ namespace Scraping.Managers
         }
 
         // Función de ayuda para convertir URLs relativas a absolutas
-        protected string ToAbsoluteUrl(string? url)
+        public static string ToAbsoluteUrl(string? url)
         {
             if (string.IsNullOrEmpty(url))
             {
