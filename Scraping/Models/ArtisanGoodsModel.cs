@@ -89,7 +89,7 @@ namespace Scraping.Models
         public List<ArtisanProductVariantModel> Variants { get; set; } = new List<ArtisanProductVariantModel>();
 
         // Columnas que no encajan en los campos anteriores (red de seguridad)
-        public List<ArtisanExtraColumnModel> OtherColumns { get; set; } = new List<ArtisanExtraColumnModel>();
+        public List<WikiExtraColumnModel> OtherColumns { get; set; } = new List<WikiExtraColumnModel>();
     }
 
     public class ArtisanAgedPriceModel
@@ -120,12 +120,5 @@ namespace Scraping.Models
         public string ProcessingTime { get; set; } = string.Empty;
         public string Price { get; set; } = string.Empty;
         public int? PriceValue { get; set; }
-    }
-
-    public class ArtisanExtraColumnModel
-    {
-        public string Header { get; set; } = string.Empty;
-        public string Text { get; set; } = string.Empty;
-        public List<WikiItemModel> Items { get; set; } = new List<WikiItemModel>();
     }
 }

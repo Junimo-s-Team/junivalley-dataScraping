@@ -34,4 +34,12 @@ namespace Scraping.Models
         public int? Energy { get; set; }
         public int? Health { get; set; }
     }
+
+    // Columna de una tabla que no encaja en ningún campo del modelo: cabecera, texto y objetos con icono
+    public class WikiExtraColumnModel
+    {
+        public string Header { get; set; } = string.Empty;
+        public string Text { get; set; } = string.Empty;
+        public List<WikiItemModel> Items { get; set; } = new List<WikiItemModel>();
+    }
 }
