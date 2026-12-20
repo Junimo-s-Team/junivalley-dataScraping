@@ -6,28 +6,18 @@ namespace Scraping.Models
         public string Description { get; set; } = string.Empty;
 
         // Lo básico: monstruos, cuervos, fertilizar, espalderas, tiempos, cultivos gigantes, calidad, oro por día...
-        public CropsSectionModel? Basics { get; set; }
+        public WikiContentSectionModel? Basics { get; set; }
 
         // Primavera, Verano, Otoño, Invierno y Especiales, en el orden de la página
         public List<CropSeasonModel> Seasons { get; set; } = new List<CropSeasonModel>();
 
-        public CropsSectionModel? ArtisanGoods { get; set; }
-        public CropsSectionModel? Achievements { get; set; }
-        public CropsSectionModel? Notes { get; set; }
-        public CropsSectionModel? ExternalLinks { get; set; }
+        public WikiContentSectionModel? ArtisanGoods { get; set; }
+        public WikiContentSectionModel? Achievements { get; set; }
+        public WikiContentSectionModel? Notes { get; set; }
+        public WikiContentSectionModel? ExternalLinks { get; set; }
 
         // Secciones de primer nivel de la wiki que no encajan en ninguna de las anteriores (red de seguridad)
-        public List<CropsSectionModel> AdditionalSections { get; set; } = new List<CropsSectionModel>();
-    }
-
-    /// <summary>Sección de texto que además conserva sus tablas (p. ej. "Cultivos gigantes" en Lo básico).</summary>
-    public class CropsSectionModel
-    {
-        public string Title { get; set; } = string.Empty;
-        public string Description { get; set; } = string.Empty;
-        public List<WikiImageModel> Images { get; set; } = new List<WikiImageModel>();
-        public List<WikiTableModel> Tables { get; set; } = new List<WikiTableModel>();
-        public List<CropsSectionModel> Sections { get; set; } = new List<CropsSectionModel>();
+        public List<WikiContentSectionModel> AdditionalSections { get; set; } = new List<WikiContentSectionModel>();
     }
 
     public class CropSeasonModel
@@ -50,7 +40,7 @@ namespace Scraping.Models
         public List<WikiImageModel> Images { get; set; } = new List<WikiImageModel>();
 
         public CropSeedModel? Seed { get; set; }
-        public List<CropStageModel> Stages { get; set; } = new List<CropStageModel>();
+        public List<WikiGrowthStageModel> Stages { get; set; } = new List<WikiGrowthStageModel>();
         public string HarvestImage { get; set; } = string.Empty;
         // Imagen de la planta tras la cosecha, solo en cultivos que vuelven a producir
         public string RegrowthImage { get; set; } = string.Empty;
@@ -59,9 +49,9 @@ namespace Scraping.Models
         public string Regrowth { get; set; } = string.Empty;
         public int? RegrowthDaysValue { get; set; }
 
-        public List<CropSellPriceModel> SellPrices { get; set; } = new List<CropSellPriceModel>();
+        public List<WikiQualityPriceModel> SellPrices { get; set; } = new List<WikiQualityPriceModel>();
         // Energía y salud por calidad; vacío si no es comestible
-        public List<CropEdibilityModel> Edibility { get; set; } = new List<CropEdibilityModel>();
+        public List<WikiEdibilityModel> Edibility { get; set; } = new List<WikiEdibilityModel>();
         // Texto de la celda cuando no hay valores ("Inedible" / "Incomible")
         public string EdibilityText { get; set; } = string.Empty;
         public List<WikiItemModel> UsedIn { get; set; } = new List<WikiItemModel>();
@@ -71,7 +61,7 @@ namespace Scraping.Models
         public List<string> Notes { get; set; } = new List<string>();
         // Otras tablas del apartado (p. ej. las semillas en que se convierten las Semillas variadas)
         public List<WikiTableModel> Tables { get; set; } = new List<WikiTableModel>();
-        public List<CropsSectionModel> Sections { get; set; } = new List<CropsSectionModel>();
+        public List<WikiContentSectionModel> Sections { get; set; } = new List<WikiContentSectionModel>();
     }
 
     public class CropSeedModel
@@ -91,30 +81,6 @@ namespace Scraping.Models
         public int? PriceValue { get; set; }
         // Icono del objeto con el que se paga, si el precio no es en oro ("Magma Cap (1)")
         public string PriceImage { get; set; } = string.Empty;
-    }
-
-    public class CropStageModel
-    {
-        public string Image { get; set; } = string.Empty;
-        public string Days { get; set; } = string.Empty;
-        public int? DaysValue { get; set; }
-    }
-
-    public class CropSellPriceModel
-    {
-        // Base, Silver, Gold o Iridium
-        public string Quality { get; set; } = string.Empty;
-        public string Image { get; set; } = string.Empty;
-        public string Price { get; set; } = string.Empty;
-        public int? PriceValue { get; set; }
-    }
-
-    public class CropEdibilityModel
-    {
-        // Base, Silver, Gold o Iridium
-        public string Quality { get; set; } = string.Empty;
-        public int? Energy { get; set; }
-        public int? Health { get; set; }
     }
 
     public class CropGoldPerDayModel

@@ -10,6 +10,7 @@ namespace Scraping.Common
         public const string General = "general";
         public const string Animals = "animals";
         public const string Crops = "crops";
+        public const string FruitTrees = "fruit-trees";
 
         public static string Root
         {

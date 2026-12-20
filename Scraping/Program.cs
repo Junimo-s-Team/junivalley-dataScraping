@@ -13,8 +13,9 @@ while (true)
     Console.WriteLine("  3. Datos de la Casa de Campo (Farmhouse)");
     Console.WriteLine("  4. Datos de Animales (Animals)");
     Console.WriteLine("  5. Datos de Cultivos (Crops)");
-    Console.WriteLine("  6. Extraer todo");
-    Console.WriteLine("  7. Salir");
+    Console.WriteLine("  6. Datos de Árboles Frutales (Fruit Trees)");
+    Console.WriteLine("  7. Extraer todo");
+    Console.WriteLine("  8. Salir");
     Console.Write("Elige una opción y pulsa Intro: ");
 
     string? choice = Console.ReadLine();
@@ -37,17 +38,21 @@ while (true)
             await ProcessCrops();
             break;
         case "6":
+            await ProcessFruitTrees();
+            break;
+        case "7":
             await ProcessQuests();
             await ProcessVillagers();
             await ProcessFarmhouse();
             await ProcessAnimals();
             await ProcessCrops();
+            await ProcessFruitTrees();
             break;
-        case "7":
+        case "8":
             Console.WriteLine("Saliendo del programa...");
             return;
         default:
-            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 7.");
+            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 8.");
             break;
     }
 }
@@ -296,5 +301,36 @@ async Task ProcessCrops()
     {
         await CloseBrowserAsync(browser);
         Console.WriteLine("--- Scraper de Cultivos Finalizado ---");
+    }
+}
+
+async Task ProcessFruitTrees()
+{
+    Console.WriteLine("--- Iniciando Scraper de Árboles Frutales ---");
+    IBrowser? browser = null;
+    try
+    {
+        using var browserFetcher = new BrowserFetcher();
+        await browserFetcher.DownloadAsync();
+        browser = await Puppeteer.LaunchAsync(new LaunchOptions { Headless = true });
+        var manager = new FruitTreesManager(browser);
+
+        foreach (var lang in GeneralConstants.LANGUAGES)
+        {
+            string langCode = GetLanguageCode(lang);
+            Console.WriteLine($"Extrayendo datos de árboles frutales para el idioma: {langCode}");
+            OutputPaths.ResetFolder(langCode, OutputPaths.FruitTrees);
+            await manager.ScrapeAndSaveFruitTrees(langCode);
+            Console.WriteLine($"[ÉXITO] Datos de árboles frutales guardados para el idioma {langCode}");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[ERROR FATAL] El scraper de árboles frutales falló: {ex.Message}");
+    }
+    finally
+    {
+        await CloseBrowserAsync(browser);
+        Console.WriteLine("--- Scraper de Árboles Frutales Finalizado ---");
     }
 }

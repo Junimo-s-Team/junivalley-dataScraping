@@ -182,7 +182,7 @@ namespace Scraping.Managers
 
         // Normaliza un ID de sección: decodifica entidades y anclas antiguas (".C3.AD" -> "í"),
         // ignora mayúsculas, tildes y la diferencia entre espacio y guion bajo.
-        protected static string NormalizeAnchor(string id)
+        public static string NormalizeAnchor(string id)
         {
             string decoded = WebUtility.HtmlDecode(id);
             decoded = Regex.Replace(decoded, @"(?:\.[0-9A-F]{2})+", match =>
@@ -258,7 +258,7 @@ namespace Scraping.Managers
         // ocupan varias filas o columnas (rowspan/colspan) repetidas donde corresponde, de modo
         // que cada fila tiene siempre todas sus columnas. Solo filas propias de la tabla, no
         // las de tablas anidadas dentro de sus celdas.
-        protected static List<List<HtmlNode>> GetTableRows(HtmlNode? table)
+        public static List<List<HtmlNode>> GetTableRows(HtmlNode? table)
         {
             var result = new List<List<HtmlNode>>();
             if (table == null) return result;
@@ -302,7 +302,7 @@ namespace Scraping.Managers
         // MARK: - Tablas genéricas
 
         // Tabla sin estructura fija: título (cabecera de una sola celda), última fila de cabeceras y celdas.
-        protected static WikiTableModel ParseWikiTable(HtmlNode table)
+        public static WikiTableModel ParseWikiTable(HtmlNode table)
         {
             var model = new WikiTableModel();
             var rows = table.SelectNodes("./tr | ./tbody/tr | ./thead/tr") ?? Enumerable.Empty<HtmlNode>();
@@ -364,7 +364,7 @@ namespace Scraping.Managers
             return items;
         }
 
-        protected static bool IsGoldIcon(HtmlNode img)
+        public static bool IsGoldIcon(HtmlNode img)
             => Path.GetFileName(img.GetAttributeValue("src", string.Empty)).EndsWith("Gold.png", StringComparison.OrdinalIgnoreCase);
 
         // URL absoluta de la primera imagen dentro del nodo.
