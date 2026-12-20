@@ -144,8 +144,14 @@ namespace Scraping.Common
                         AddImagesFromDiv(current, node);
                         break;
                     case "div":
-                        // El índice de contenidos no aporta datos; el resto de divs solo interesan si llevan imágenes.
-                        if (node.GetAttributeValue("id", "") != "toc") AddImagesFromDiv(current, node);
+                        // El índice de contenidos no aporta datos. Un div que envuelve tablas (p. ej. para el scroll
+                        // horizontal) aporta esas tablas; el resto de divs solo interesan si llevan imágenes.
+                        if (node.GetAttributeValue("id", "") == "toc") break;
+                        var wrappedTables = node.Descendants("table")
+                            .Where(t => t.HasClass("wikitable") && !t.Ancestors("table").Any())
+                            .ToList();
+                        if (wrappedTables.Count > 0) current.Tables.AddRange(wrappedTables);
+                        else AddImagesFromDiv(current, node);
                         break;
                 }
                 MarkTablesBefore(current, firstBlock);

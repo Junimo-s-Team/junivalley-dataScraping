@@ -15,8 +15,9 @@ while (true)
     Console.WriteLine("  5. Datos de Cultivos (Crops)");
     Console.WriteLine("  6. Datos de Árboles Frutales (Fruit Trees)");
     Console.WriteLine("  7. Datos de Productos Artesanales (Artisan Goods)");
-    Console.WriteLine("  8. Extraer todo");
-    Console.WriteLine("  9. Salir");
+    Console.WriteLine("  8. Datos de Peces, Cebos y Aparejos (Fish)");
+    Console.WriteLine("  9. Extraer todo");
+    Console.WriteLine("  10. Salir");
     Console.Write("Elige una opción y pulsa Intro: ");
 
     string? choice = Console.ReadLine();
@@ -45,6 +46,9 @@ while (true)
             await ProcessArtisanGoods();
             break;
         case "8":
+            await ProcessFish();
+            break;
+        case "9":
             await ProcessQuests();
             await ProcessVillagers();
             await ProcessFarmhouse();
@@ -52,12 +56,13 @@ while (true)
             await ProcessCrops();
             await ProcessFruitTrees();
             await ProcessArtisanGoods();
+            await ProcessFish();
             break;
-        case "9":
+        case "10":
             Console.WriteLine("Saliendo del programa...");
             return;
         default:
-            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 9.");
+            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 10.");
             break;
     }
 }
@@ -368,5 +373,36 @@ async Task ProcessArtisanGoods()
     {
         await CloseBrowserAsync(browser);
         Console.WriteLine("--- Scraper de Productos Artesanales Finalizado ---");
+    }
+}
+
+async Task ProcessFish()
+{
+    Console.WriteLine("--- Iniciando Scraper de Peces, Cebos y Aparejos ---");
+    IBrowser? browser = null;
+    try
+    {
+        using var browserFetcher = new BrowserFetcher();
+        await browserFetcher.DownloadAsync();
+        browser = await Puppeteer.LaunchAsync(new LaunchOptions { Headless = true });
+        var manager = new FishManager(browser);
+
+        foreach (var lang in GeneralConstants.LANGUAGES)
+        {
+            string langCode = GetLanguageCode(lang);
+            Console.WriteLine($"Extrayendo datos de peces, cebos y aparejos para el idioma: {langCode}");
+            OutputPaths.ResetFolder(langCode, OutputPaths.Fish);
+            await manager.ScrapeAndSaveFish(langCode);
+            Console.WriteLine($"[ÉXITO] Datos de peces, cebos y aparejos guardados para el idioma {langCode}");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[ERROR FATAL] El scraper de peces, cebos y aparejos falló: {ex.Message}");
+    }
+    finally
+    {
+        await CloseBrowserAsync(browser);
+        Console.WriteLine("--- Scraper de Peces, Cebos y Aparejos Finalizado ---");
     }
 }

@@ -206,7 +206,7 @@ namespace Scraping.Managers
         // Texto tal y como se ve en la wiki: sin elementos ocultos (display:none, como los
         // "data-sort-value" de las tablas), estilos ni notas de referencia, y con un salto de
         // línea entre bloques (párrafos, elementos de lista, <br>...).
-        protected static string GetVisibleText(HtmlNode? node)
+        public static string GetVisibleText(HtmlNode? node)
         {
             if (node == null) return string.Empty;
 

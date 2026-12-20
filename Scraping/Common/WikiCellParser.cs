@@ -2,6 +2,7 @@ using HtmlAgilityPack;
 using Scraping.Managers;
 using Scraping.Models;
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using static Scraping.Common.WikiPageParser;
 
@@ -32,6 +33,21 @@ namespace Scraping.Common
         }
 
         // MARK: - Cells
+
+        // Texto visible de una celda, con una línea por renglón ("One of:\nAny vegetable (1)\n...")
+        public static string GetCellText(HtmlNode cell)
+            => string.Join("\n", BaseManager.GetVisibleText(cell).Split('\n').Select(TidyText).Where(l => l.Length > 0));
+
+        // Cabecera en minúsculas y sin tildes, para reconocer la misma columna en los dos idiomas
+        public static string NormalizeHeader(string text)
+        {
+            var builder = new StringBuilder();
+            foreach (char c in text.ToLowerInvariant().Normalize(NormalizationForm.FormD))
+            {
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) builder.Append(c);
+            }
+            return builder.ToString().Trim();
+        }
 
         // Celdas de la cabecera de la tabla (primera fila, todas <th>), expandiendo colspan.
         public static List<HtmlNode> GetHeaderCells(HtmlNode table)

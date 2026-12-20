@@ -2,8 +2,6 @@ using HtmlAgilityPack;
 using PuppeteerSharp;
 using Scraping.Common;
 using Scraping.Models;
-using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using static Scraping.Common.WikiCellParser;
 using static Scraping.Common.WikiPageParser;
@@ -108,7 +106,7 @@ namespace Scraping.Managers
             if (row.Count > 3)
             {
                 info.Ingredients = ParseUsedIn(row[3]);
-                info.IngredientsText = CellText(row[3]);
+                info.IngredientsText = GetCellText(row[3]);
             }
             if (row.Count > 4)
             {
@@ -173,7 +171,7 @@ namespace Scraping.Managers
                         break;
                     case Column.Ingredients:
                         product.Ingredients = ParseIngredients(cell);
-                        product.IngredientsText = CellText(cell);
+                        product.IngredientsText = GetCellText(cell);
                         break;
                     case Column.Time:
                         product.ProcessingTime = GetText(cell);
@@ -191,7 +189,7 @@ namespace Scraping.Managers
                         product.AgedPrices.Add(ParseAgedPrice(cell));
                         break;
                     default:
-                        product.OtherColumns.Add(new ArtisanExtraColumnModel { Header = GetText(headers[i]), Text = CellText(cell), Items = ParseUsedIn(cell) });
+                        product.OtherColumns.Add(new WikiExtraColumnModel { Header = GetText(headers[i]), Text = GetCellText(cell), Items = ParseUsedIn(cell) });
                         break;
                 }
             }
@@ -221,7 +219,7 @@ namespace Scraping.Managers
                                 break;
                             case Column.Ingredients:
                                 variant.Ingredients = ParseIngredients(cell);
-                                variant.IngredientsText = CellText(cell);
+                                variant.IngredientsText = GetCellText(cell);
                                 break;
                             case Column.Time:
                                 variant.ProcessingTime = GetText(cell);
@@ -232,7 +230,7 @@ namespace Scraping.Managers
                                 break;
                             default:
                                 // Cualquier otra columna que cambie se guarda en el producto como columna extra
-                                product.OtherColumns.Add(new ArtisanExtraColumnModel { Header = GetText(headers[i]), Text = CellText(cell), Items = ParseUsedIn(cell) });
+                                product.OtherColumns.Add(new WikiExtraColumnModel { Header = GetText(headers[i]), Text = GetCellText(cell), Items = ParseUsedIn(cell) });
                                 break;
                         }
                     }
@@ -245,7 +243,7 @@ namespace Scraping.Managers
 
         private static Column GetColumnRole(HtmlNode header, int index)
         {
-            string text = Normalize(GetText(header));
+            string text = NormalizeHeader(GetText(header));
             if (index == 0 && (text.StartsWith("image") || text.StartsWith("imagen"))) return Column.Image;
             if (text is "name" or "nombre") return Column.Name;
             if (text.StartsWith("descrip")) return Column.Description;
@@ -257,17 +255,6 @@ namespace Scraping.Managers
             if (text.Contains("energ") || text.Contains("health") || text.Contains("salud") || text.Contains("recupera")
                 || text.Contains("restaura") || text.Contains("curativo") || text.Contains("efecto")) return Column.Edibility;
             return Column.Other;
-        }
-
-        // Minúsculas y sin tildes, para comparar cabeceras de los dos idiomas
-        private static string Normalize(string text)
-        {
-            var builder = new StringBuilder();
-            foreach (char c in text.ToLowerInvariant().Normalize(NormalizationForm.FormD))
-            {
-                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark) builder.Append(c);
-            }
-            return builder.ToString().Trim();
         }
 
         // MARK: - Cells
@@ -342,7 +329,7 @@ namespace Scraping.Managers
 
             var clone = CleanClone(cell);
             clone.SelectSingleNode(".//table")?.Remove();
-            var lines = CellText(clone).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            var lines = GetCellText(clone).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
             foreach (var line in lines)
             {
                 if (line.StartsWith("Total", StringComparison.OrdinalIgnoreCase))
@@ -358,10 +345,6 @@ namespace Scraping.Managers
             }
             return aged;
         }
-
-        // Texto visible de una celda, con una línea por renglón ("One of:\nAny vegetable (1)\n...")
-        private static string CellText(HtmlNode cell)
-            => string.Join("\n", GetVisibleText(cell).Split('\n').Select(TidyText).Where(l => l.Length > 0));
 
         // Texto de una celda en la que cada valor con icono es un <span> propio ("1.75 × Base Fruit Energy" /
         // "1.75 × Base Fruit Health"): cada span va en su línea para que no se peguen.

@@ -89,6 +89,12 @@
             { "ArtisanProcessingTime", new Dictionary<string, string> { { "EN", "Processing_Time" }, { "ES", "Tiempo_de_procesamiento" } } },
             { "ArtisanProductionMachines", new Dictionary<string, string> { { "EN", "Production_Machines" }, { "ES", "Máquinas_de_producción" } } },
             { "ArtisanProcessingMachines", new Dictionary<string, string> { { "EN", "Processing_Machines" }, { "ES", "Máquinas_de_procesamiento" } } },
+
+            // Fish
+            { "FishMiniGame", new Dictionary<string, string> { { "EN", "Fishing_Mini-Game" }, { "ES", "Minijuego" } } },
+            { "FishTypes", new Dictionary<string, string> { { "EN", "Fish_Types" }, { "ES", "Tipos_de_peces" } } },
+            { "FishRecipes", new Dictionary<string, string> { { "EN", "Recipes" }, { "ES", "Recetas" } } },
+            { "FishSashimi", new Dictionary<string, string> { { "EN", "When_to_turn_fish_into_Sashimi" }, { "ES", "Cuándo_convertir_tu_pescado_en_Sashimi" } } },
         };
 
         /// <summary>
