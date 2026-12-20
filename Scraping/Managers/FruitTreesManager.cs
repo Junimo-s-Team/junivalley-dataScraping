@@ -212,19 +212,5 @@ namespace Scraping.Managers
             }
             return source;
         }
-
-        // Celdas de la cabecera de la tabla (primera fila, todas <th>), expandiendo colspan.
-        private static List<HtmlNode> GetHeaderCells(HtmlNode table)
-        {
-            var header = table.SelectSingleNode("./tr | ./tbody/tr");
-            var cells = new List<HtmlNode>();
-            if (header == null) return cells;
-            foreach (var cell in header.ChildNodes.Where(c => c.Name is "th" or "td"))
-            {
-                int span = Math.Max(1, cell.GetAttributeValue("colspan", 1));
-                for (int i = 0; i < span; i++) cells.Add(cell);
-            }
-            return cells;
-        }
     }
 }

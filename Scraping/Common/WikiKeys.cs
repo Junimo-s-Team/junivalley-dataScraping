@@ -84,6 +84,11 @@
             { "FruitTreesWeather", new Dictionary<string, string> { { "EN", "Weather" }, { "ES", "Clima" } } },
             { "FruitTreesTips", new Dictionary<string, string> { { "EN", "Tips" }, { "ES", "Consejos" } } },
             { "FruitTreesBugs", new Dictionary<string, string> { { "EN", "Bugs" }, { "ES", "Errores" } } },
+
+            // Artisan Goods
+            { "ArtisanProcessingTime", new Dictionary<string, string> { { "EN", "Processing_Time" }, { "ES", "Tiempo_de_procesamiento" } } },
+            { "ArtisanProductionMachines", new Dictionary<string, string> { { "EN", "Production_Machines" }, { "ES", "Máquinas_de_producción" } } },
+            { "ArtisanProcessingMachines", new Dictionary<string, string> { { "EN", "Processing_Machines" }, { "ES", "Máquinas_de_procesamiento" } } },
         };
 
         /// <summary>

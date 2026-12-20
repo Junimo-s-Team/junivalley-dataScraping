@@ -14,8 +14,9 @@ while (true)
     Console.WriteLine("  4. Datos de Animales (Animals)");
     Console.WriteLine("  5. Datos de Cultivos (Crops)");
     Console.WriteLine("  6. Datos de Árboles Frutales (Fruit Trees)");
-    Console.WriteLine("  7. Extraer todo");
-    Console.WriteLine("  8. Salir");
+    Console.WriteLine("  7. Datos de Productos Artesanales (Artisan Goods)");
+    Console.WriteLine("  8. Extraer todo");
+    Console.WriteLine("  9. Salir");
     Console.Write("Elige una opción y pulsa Intro: ");
 
     string? choice = Console.ReadLine();
@@ -41,18 +42,22 @@ while (true)
             await ProcessFruitTrees();
             break;
         case "7":
+            await ProcessArtisanGoods();
+            break;
+        case "8":
             await ProcessQuests();
             await ProcessVillagers();
             await ProcessFarmhouse();
             await ProcessAnimals();
             await ProcessCrops();
             await ProcessFruitTrees();
+            await ProcessArtisanGoods();
             break;
-        case "8":
+        case "9":
             Console.WriteLine("Saliendo del programa...");
             return;
         default:
-            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 8.");
+            Console.WriteLine("Opción no válida. Por favor, elige un número del 1 al 9.");
             break;
     }
 }
@@ -332,5 +337,36 @@ async Task ProcessFruitTrees()
     {
         await CloseBrowserAsync(browser);
         Console.WriteLine("--- Scraper de Árboles Frutales Finalizado ---");
+    }
+}
+
+async Task ProcessArtisanGoods()
+{
+    Console.WriteLine("--- Iniciando Scraper de Productos Artesanales ---");
+    IBrowser? browser = null;
+    try
+    {
+        using var browserFetcher = new BrowserFetcher();
+        await browserFetcher.DownloadAsync();
+        browser = await Puppeteer.LaunchAsync(new LaunchOptions { Headless = true });
+        var manager = new ArtisanGoodsManager(browser);
+
+        foreach (var lang in GeneralConstants.LANGUAGES)
+        {
+            string langCode = GetLanguageCode(lang);
+            Console.WriteLine($"Extrayendo datos de productos artesanales para el idioma: {langCode}");
+            OutputPaths.ResetFolder(langCode, OutputPaths.ArtisanGoods);
+            await manager.ScrapeAndSaveArtisanGoods(langCode);
+            Console.WriteLine($"[ÉXITO] Datos de productos artesanales guardados para el idioma {langCode}");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[ERROR FATAL] El scraper de productos artesanales falló: {ex.Message}");
+    }
+    finally
+    {
+        await CloseBrowserAsync(browser);
+        Console.WriteLine("--- Scraper de Productos Artesanales Finalizado ---");
     }
 }
